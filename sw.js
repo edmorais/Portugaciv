@@ -1,6 +1,6 @@
 // Portugaciv service worker: stores the app and its data so it opens offline.
 // Change VERSION whenever you upload new files, so installed copies fetch the update.
-const VERSION = 'portugaciv-v8';
+const VERSION = 'portugaciv-v9';
 const SHELL = [
   './',
   'index.html',

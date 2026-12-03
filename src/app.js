@@ -1494,6 +1494,7 @@ function buildUI() {
     $("#zin").addEventListener("click", () => zoomAt(1.5));
     $("#zout").addEventListener("click", () => zoomAt(1 / 1.5));
     $("#zfit").addEventListener("click", () => { select(null); });
+    $("#saveimg").addEventListener("click", saveImage);
     $("#langbtn").addEventListener("click", () => {
       state.lang = state.lang === "pt" ? "en" : "pt";
       localStorage.setItem("pciv-lang", state.lang);
@@ -1515,6 +1516,7 @@ function applyLang() {
   $("#search").placeholder = t("search");
   $("#loading .msg").textContent = t("loading");
   $("#zin").title = t("zoomIn"); $("#zout").title = t("zoomOut"); $("#zfit").title = t("reset");
+  $("#saveimg").title = t("saveImage"); $("#saveimg").setAttribute("aria-label", t("saveImage"));
   $("#aboutbtn").title = t("about");
   $("#tablebtn").title = t("table");
   $("#tablebtn").setAttribute("aria-label", t("table"));
@@ -2047,6 +2049,65 @@ window.addEventListener("hashchange", () => {
   if (!camFromHash) state.sel ? fitEntity(state.sel) : fitAll();
   requestDraw();
 });
+
+// ------------------------------------------------------------ save image ----
+// The map as it is on screen, with a title above and the key and sources below.
+function saveImage() {
+  draw();
+  const k = dpr, lens = lensDef();
+  const head = 40 * k, foot = 64 * k;
+  const out = document.createElement("canvas");
+  out.width = canvas.width; out.height = canvas.height + head + foot;
+  const c = out.getContext("2d");
+  c.fillStyle = "#0b141c"; c.fillRect(0, 0, out.width, out.height);
+  c.drawImage(canvas, 0, head);
+  c.scale(k, k);
+  const W2 = out.width / k, top = (canvas.height + head) / k;
+  const ui = "Inter, 'Segoe UI', system-ui, sans-serif", serif = "Georgia, 'Times New Roman', serif";
+  // title
+  c.fillStyle = "#152331"; c.fillRect(0, 0, W2, 40);
+  c.fillStyle = "#e7c46a"; c.font = `600 17px ${serif}`; c.textBaseline = "middle";
+  c.fillText("★ Portugaciv", 14, 20);
+  const what = lens
+    ? `${L(lens.name)} · ${isChange() ? `${t("change")} ${yearLabel(changeBase())}–${yearLabel(year())}` : yearLabel(year())}${useReal(lens) ? ` · ${t("prices2025")}` : ""}`
+    : `${t("terrain")} · ${year()}`;
+  c.fillStyle = "#f1ead6"; c.font = `600 14px ${ui}`;
+  c.fillText(what, 140, 20);
+  // key
+  c.fillStyle = "#101c28"; c.fillRect(0, top, W2, 64);
+  c.font = `500 11px ${ui}`; c.textBaseline = "alphabetic";
+  let x = 14;
+  if (lens?.party) {
+    const seen = new Set(Object.keys(munis).map((id) => lensValue(lens, "muni", id)?.party).filter(Boolean));
+    for (const b of (S.blocs || []).filter((b2) => seen.has(b2))) {
+      c.fillStyle = PARTY[b].color; c.fillRect(x, top + 16, 12, 12);
+      c.fillStyle = "#c9c2ad"; c.fillText(partyName(b), x + 17, top + 26); x += c.measureText(partyName(b)).width + 34;
+    }
+  } else if (lens) {
+    const { b, colors } = breaks(lens);
+    const sw = 34;
+    colors.forEach((col, i) => { c.fillStyle = col; c.fillRect(x + i * (sw + 2), top + 12, sw, 11); });
+    c.fillStyle = "#c9c2ad"; c.textAlign = "center";
+    b.forEach((v, i) => c.fillText(isChange() ? fmtChange(lens, v, false) : tickFmt(lens, v), x + (i + 1) * (sw + 2) - 1, top + 37));
+    c.textAlign = "left";
+    c.fillStyle = "#8f8a7b"; c.fillText(isChange() ? (isRate(lens) ? t("pp") : "%") : L(lens.unit), x, top + 54);
+  } else {
+    c.fillStyle = "#c9c2ad"; c.fillText(t("imgTerrain"), x, top + 26);
+  }
+  // sources, right-aligned
+  const src = lens?.group === "pol" && lens.id !== "abst" ? t("srcMAI") : lens ? t("srcINE") : t("srcTerrain");
+  c.textAlign = "right"; c.fillStyle = "#8f8a7b"; c.font = `500 10.5px ${ui}`;
+  c.fillText(src, W2 - 14, top + 26);
+  c.fillText("portugaciv · " + new Date().toISOString().slice(0, 10), W2 - 14, top + 44);
+  out.toBlob((blob) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `portugaciv-${lens ? lens.id : "terreno"}-${year()}${isChange() ? "-chg" + changeBase() : ""}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast(t("imageSaved"));
+  }, "image/png");
+}
 
 // ---------------------------------------------------------- table, compare ----
 function openSheet(html) {

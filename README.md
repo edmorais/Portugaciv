@@ -85,6 +85,9 @@ municipality or region for the current lens (values or change), with a CSV downl
 opens the place. The panel's *Compare* button shows two places side by side, with Portugal,
 on every lens.
 
+**Save image.** The camera button under the zoom controls downloads the current view as a
+PNG, with the lens, year and mode above the map and the colour key and data sources below.
+
 The panel also lists where each place's tourist guests come from (country of residence,
 2022–2025). Census values carry forward until the next census. The panel and the timeline
 always show which year a value comes from.

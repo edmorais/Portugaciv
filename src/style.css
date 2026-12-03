@@ -261,6 +261,7 @@ body:has(#panel.open) #bottom {
   width: 32px; height: 32px; border-radius: 8px; border: 1px solid #3a4b5c; background: #101c28ee; cursor: pointer; font-size: 16px;
 }
 #zoom button:hover { border-color: var(--gold-dim); }
+#zoom button svg { width: 15px; height: 15px; fill: currentColor; vertical-align: -2px; }
 #minimap {
   position: fixed; left: 12px; bottom: 12px; width: 190px; height: 150px; z-index: 7; border-radius: 8px;
   border: 1px solid #3a4b5c; box-shadow: 0 4px 16px rgba(0,0,0,.45); cursor: crosshair; background: #0f2c40;
@@ -407,3 +408,9 @@ body:has(#panel.open) #bottom {
 /* long keys (land cover, resources) fold behind the "i" button on every screen */
 #legend:not(.open) .lg-key { display: none; }
 #legend.has-key .lg-more { display: block; }
+
+/* small phones: leave room for the population figure in the top bar */
+@media (max-width: 420px) {
+  #search { width: 96px; }
+  #topbar { gap: 8px; }
+}
