@@ -249,6 +249,10 @@ body:has(#panel.open) #bottom {
 .sym.road { background: #e3683b; box-shadow: 0 0 0 1.5px #32120a; }
 .sym.rail { height: 4px; background: repeating-linear-gradient(90deg, #f2ede3 0 4px, #1e1a16 4px 8px); box-shadow: 0 0 0 1.5px #1e1a16; }
 .lg-credit { font-size: 10px; color: var(--ink-3); margin-top: 5px; }
+.sym.res { width: 16px; height: 16px; border-radius: 50%; }
+.lg-res { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; margin-top: 7px; font-size: 11px; color: var(--ink-2); }
+.lg-res span { display: flex; align-items: center; gap: 5px; }
+.lg-res img { width: 18px; height: 18px; }
 .lg-terrain { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; font-size: 11.5px; color: var(--ink-2); }
 .lg-terrain i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 

@@ -68,6 +68,13 @@ SERIES = {
     "0013383": {"Dim3": "T"},                 # unemployment-benefit recipients 2023- (NUTS 2024)
     # elections
     "0013194": {},                            # abstention, parliamentary elections 2002- (NUTS 2024)
+    # resources (map icons): agricultural census 2019, jobs by sector, fishers by port
+    "0010504": {"Dim3": ["1", "2", "5", "6", "7"], "Dim4": "T", "_periods": ["S7A2019"]},  # crop areas
+    "0011114": {"Dim3": "T", "Dim4": "T"},                                    # cattle
+    "0010471": {"Dim3": "T", "_periods": ["S7A2019"]},                        # sheep (livestock units)
+    "0010481": {"Dim3": "T", "_periods": ["S7A2019"]},                        # pigs (livestock units)
+    "0012931": {"Dim3": ["TOT", "C"], "_periods": ["S7A2024"]},               # jobs: total, manufacturing
+    "0013014": {"Dim3": "T", "Dim4": "T", "_periods": ["S7A2023"]},           # registered fishers per port
     # prices
     "0014641": {"Dim3": "T"},                 # consumer price index, all items, base 2025 (annual, 1948-)
 }
@@ -102,18 +109,27 @@ def fetch(code, dims, refresh=False):
         print(f"{code}: cached")
         return
     meta, pers = periods(code)
+    dims = dict(dims)
+    only = dims.pop("_periods", None)  # optional: fetch only these periods
+    if only:
+        pers = [(pid, label) for pid, label in pers if pid in only]
     print(f"{code}: {len(pers)} periods  {meta['IndicadorNome'][:90]}")
+    # a dimension given as a list is fetched one category at a time
+    combos = [{}]
+    for k, v in dims.items():
+        combos = [{**c, k: x} for c in combos for x in (v if isinstance(v, list) else [v])]
     data = {}
     for pid, label in pers:
-        q = "&".join(f"{k}={v}" for k, v in dims.items())
-        url = f"{API}/pindica.jsp?op=2&varcd={code}&Dim1={pid}&lang=PT" + (f"&{q}" if q else "")
-        d = get(url)[0]
         rows = []
-        for blk in d.get("Dados", {}).values():
-            for r in blk:
-                rows.append({k: r[k] for k in r if k in ("geocod", "geodsg", "valor", "dim_3", "dim_4")})
+        for combo in combos:
+            q = "&".join(f"{k}={v}" for k, v in combo.items())
+            url = f"{API}/pindica.jsp?op=2&varcd={code}&Dim1={pid}&lang=PT" + (f"&{q}" if q else "")
+            d = get(url)[0]
+            for blk in d.get("Dados", {}).values():
+                for r in blk:
+                    rows.append({k: r[k] for k in r if k in ("geocod", "geodsg", "valor", "dim_3", "dim_4")})
+            time.sleep(0.15)
         data[pid] = {"label": label, "rows": rows}
-        time.sleep(0.15)
     cats = {}
     for c in meta["Dimensoes"]["Categoria_Dim"]:
         for v in c.values():

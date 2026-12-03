@@ -97,6 +97,10 @@ every series code with its last update date.
   in 2024 and 2025; regional coalitions led by PSD count as PSD/AD).
 - Roads and railways: © OpenStreetMap contributors (ODbL), via the Overpass API. This is
   today's network; the map shows roads from 2001 and railways from 1890.
+- Rivers (the 24 main ones) also come from OpenStreetMap, with the roads.
+- Resource icons mark activities far above the national average in a municipality: vineyards,
+  olive groves, orchards, citrus and nut trees, cattle, sheep and pigs (agricultural census
+  2019), manufacturing jobs (2024), tourist nights (2025) and registered fishers per port (2023).
 - Towns and cities change with the timeline: each municipality's population in a year is
   spread over its hexes using the 2023 parish distribution, and the density sets the tile.
 - Relief: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS (zoom 9).

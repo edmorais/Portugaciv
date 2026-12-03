@@ -1,6 +1,6 @@
 import { STR } from "./i18n.js";
 import { GROUPS, LENSES, PARTY } from "./lenses.js";
-import { makeTiles, TILE, VARIANTS } from "./tiles.js";
+import { makeTiles, TILE, VARIANTS, makeResourceIcons, RESOURCES } from "./tiles.js";
 import { sequential, diverging, mix, shade } from "./color.js";
 
 // ---------------------------------------------------------------- state ----
@@ -15,7 +15,7 @@ const state = {
   // terrain overlays: main roads and railway lines
   change: null, // {base: year} when the map shows change since a base year
   real: false, // euro lenses in 2025 prices instead of current prices
-  net: Object.assign({ roads: true, rail: true }, JSON.parse(localStorage.getItem("pciv-net") || "{}")),
+  net: Object.assign({ roads: true, rail: true, res: true }, JSON.parse(localStorage.getItem("pciv-net") || "{}")),
 };
 const cam = { x: 0, y: 0, s: 1 }; // world centre (km) and pixels per km
 
@@ -580,8 +580,10 @@ function drawStatic() {
   }
 
   if (px > 6.5) drawDecorations(x0, y0, x1, y1, px);
+  drawRivers(x0, y0, x1, y1, px);
   if (!lensColor) drawNetwork(x0, y0, x1, y1, px);
   if (px > 4.5) drawTiles(x0, y0, x1, y1, px);
+  if (!lensColor && state.net.res && px > 5) drawResources(x0, y0, x1, y1, px);
 
   // dim everything outside the selected region
   if (state.sel) {
@@ -729,7 +731,7 @@ let NET = null;
 const NET_FROM = { roads: 2001, rail: 1890 };
 function prepNetwork(raw) {
   const out = { meta: raw.meta };
-  for (const kind of ["motorway", "trunk", "rail"]) {
+  for (const kind of ["motorway", "trunk", "rail", "river"]) {
     out[kind] = (raw[kind] || []).map((flat) => {
       let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
       for (let i = 0; i < flat.length; i += 2) {
@@ -801,6 +803,69 @@ function setChange(on, base) {
   writeHash();
   requestDraw();
 }
+function netPath(kind, x0, y0, x1, y1) {
+  const s = cam.s, ox = vw / 2 - cam.x * s, oy = vh / 2 - cam.y * s;
+  const p = new Path2D();
+  for (const l of NET[kind] || []) {
+    const [a, b, c, d] = l.box;
+    if (c < x0 || a > x1 || d < y0 || b > y1) continue;
+    const f = l.pts;
+    p.moveTo(f[0] * s + ox, f[1] * s + oy);
+    for (let i = 2; i < f.length; i += 2) p.lineTo(f[i] * s + ox, f[i + 1] * s + oy);
+  }
+  return p;
+}
+// rivers: on every view, fainter over data colours
+function drawRivers(x0, y0, x1, y1, px) {
+  if (!NET?.river?.length) return;
+  const p = netPath("river", x0, y0, x1, y1);
+  ctx.save();
+  ctx.globalAlpha = lensColor ? 0.55 : 1;
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(20,50,72,0.75)"; ctx.lineWidth = Math.max(1.8, px * 0.2); ctx.stroke(p);
+  ctx.strokeStyle = "#5da7d6"; ctx.lineWidth = Math.max(1, px * 0.12); ctx.stroke(p);
+  ctx.restore();
+}
+
+// resources: one or two icons per municipality, on hexes near its centre (not the seat)
+let RES_ICONS = null, resSpots = null;
+function placeResources() {
+  resSpots = [];
+  const byMuni = {};
+  hexes.forEach((h, i) => { if (h.m) (byMuni[h.m] ||= []).push(i); });
+  for (const [m, list] of Object.entries(S.resources || {})) {
+    const own = byMuni[m] || [];
+    if (!own.length) continue;
+    const cx = own.reduce((a, i) => a + hexes[i].x, 0) / own.length, cy = own.reduce((a, i) => a + hexes[i].y, 0) / own.length;
+    const cand = own.filter((i) => !hexes[i].seat).sort((a, b) =>
+      Math.hypot(hexes[a].x - cx, hexes[a].y - cy) - Math.hypot(hexes[b].x - cx, hexes[b].y - cy));
+    const pool = cand.length ? cand : own;
+    list.forEach((res, k) => {
+      // the second icon goes on a hex that does not touch the first
+      let i = pool[0];
+      if (k > 0) i = pool.find((j) => j !== resSpots.at(-1).i && Math.hypot(hexes[j].x - hexes[resSpots.at(-1).i].x, hexes[j].y - hexes[resSpots.at(-1).i].y) > HEX * 2) ?? pool[Math.min(1, pool.length - 1)];
+      if (i != null) resSpots.push({ i, res });
+    });
+  }
+}
+function drawResources(x0, y0, x1, y1, px) {
+  if (!RES_ICONS) RES_ICONS = makeResourceIcons(48);
+  if (!resSpots) placeResources();
+  const s = cam.s, ox = vw / 2 - cam.x * s, oy = vh / 2 - cam.y * s;
+  const d = Math.min(56, px * 0.95);
+  ctx.save();
+  ctx.imageSmoothingQuality = "high";
+  for (const { i, res } of resSpots) {
+    const h = hexes[i];
+    if (h.x < x0 || h.x > x1 || h.y < y0 || h.y > y1) continue;
+    // centred on open land, tucked into the lower corner of a settled hex
+    const off = h.u ? px * 0.42 : 0;
+    const sx = h.x * s + ox + off - d / 2, sy = h.y * s + oy + off * 0.6 - d / 2;
+    if (RES_ICONS[res]) ctx.drawImage(RES_ICONS[res], sx, sy, d, d);
+  }
+  ctx.restore();
+}
+
 function setNet(key, on) {
   state.net[key] = on;
   localStorage.setItem("pciv-net", JSON.stringify(state.net));
@@ -1473,10 +1538,13 @@ function renderLegend() {
       ["coast", { pt: "Litoral", en: "Coast" }], ["town", { pt: "Vila", en: "Town" }],
       ["city", { pt: "Cidade", en: "City" }], ["metro", { pt: "Metrópole", en: "Metropolis" }],
     ].map(([k, n]) => `<span><i style="background:${TERRAIN[k]}"></i>${L(n)}</span>`).join("")}</div>
-      <div class="lg-desc lg-extra">${t("urbanNote")}</div>
+      <div class="lg-desc lg-extra">${t("urbanNote")} ${t("resNote")}</div>
       ${NET ? `<div class="lg-net">
         <button class="net-toggle" data-net="roads" aria-pressed="${state.net.roads}"><i class="sym road"></i>${t("roads")}</button>
         <button class="net-toggle" data-net="rail" aria-pressed="${state.net.rail}"><i class="sym rail"></i>${t("rail")}</button>
+        <button class="net-toggle" data-net="res" aria-pressed="${state.net.res}"><img class="sym res" src="${resIconURL("vine")}" alt="">${t("resources")}</button>
+      </div>
+      <div class="lg-res lg-extra">${RESOURCES.map((r) => `<span><img src="${resIconURL(r)}" alt="">${t("res_" + r)}</span>`).join("")}
       </div><div class="lg-credit lg-extra">${t("netNote")} ${t("osmCredit")}</div>` : ""}`;
     el.querySelectorAll(".net-toggle").forEach((b) => b.addEventListener("click", () => setNet(b.dataset.net, !state.net[b.dataset.net])));
     wireLegend(el);
@@ -1524,6 +1592,11 @@ function renderLegend() {
 // On phones the legend is a compact strip (name, unit, ramp, breaks); the "i" button
 // shows the description, the terrain key and the credits.
 let legendOpen = false;
+const resURLs = {};
+function resIconURL(r) {
+  if (!RES_ICONS) RES_ICONS = makeResourceIcons(48);
+  return (resURLs[r] ||= RES_ICONS[r].toDataURL());
+}
 function legendHead(title, unit) {
   return `<div class="lg-title"><span class="lg-name">${title}${unit ? ` <span class="muted">· ${unit}</span>` : ""}</span>
     <button class="lg-more" aria-expanded="${legendOpen}" title="${t("legendMore")}" aria-label="${t("legendMore")}">i</button></div>`;

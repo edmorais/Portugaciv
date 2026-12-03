@@ -442,6 +442,61 @@ print("elections:", sorted({y for v in elec.values() for y in v}), len([k for k 
 abst = split(["0013194"])
 weighted_regions(abst, pop)
 
+# --- resources (map icons, like a strategy game's map resources) ---------------------------
+# Each icon marks an activity that is unusually concentrated in a municipality: crop areas,
+# livestock (agricultural census 2019), manufacturing jobs, tourist nights and fishers.
+def latest(code, dims=None):
+    out = {}
+    d = split([code], dims=dims)
+    for m, ser in d["muni"].items():
+        out[m] = ser[max(ser)]
+    return out
+
+
+area_ha = {m: MUNIS[m]["area"] * 100 for m in MUNIS}
+crops = {c: latest("0010504", {"dim_3": c, "dim_4": "T"}) for c in ("1", "2", "5", "6", "7")}
+cattle = latest("0011114", {"dim_3": "T", "dim_4": "T"})
+sheep = latest("0010471", {"dim_3": "T"})
+pigs = latest("0010481", {"dim_3": "T"})
+jobs = latest("0012931", {"dim_3": "TOT"})
+factory = latest("0012931", {"dim_3": "C"})
+# registered fishers per main port, named after its municipality (islands: main municipality)
+PORT_MUNI = {"Ilha de São Miguel": "Ponta Delgada", "Ilha da Madeira": "Funchal", "Ilha Terceira": "Angra do Heroísmo",
+             "Ilha do Pico": "Madalena", "Ilha do Faial": "Horta", "Ilha de São Jorge": "Velas",
+             "Ilha Graciosa": "Santa Cruz da Graciosa", "Ilha de Santa Maria": "Vila do Porto",
+             "Ilha das Flores": "Santa Cruz das Flores", "Ilha de Porto Santo": "Porto Santo",
+             "Póvoa do Varzim": "Póvoa de Varzim", "Aveiro": "Ílhavo"}
+fishers = {}
+for y, _, r in rows("0013014"):
+    if r.get("dim_3") != "T" or r.get("dim_4") != "T" or not r["geocod"][:1].isalpha():
+        continue
+    name = PORT_MUNI.get(r["geodsg"], r["geodsg"])
+    hits = BY_NAME.get(norm(name), [])
+    if hits and num(r):
+        fishers[hits[0]] = fishers.get(hits[0], 0) + num(r)
+nights_last = {m: ser[max(ser)] for m, ser in nights_pc["muni"].items() if ser}
+
+RULES = [  # (resource, value per municipality, threshold)
+    ("vine", lambda m: crops["7"].get(m, 0) / area_ha[m], 0.05),
+    ("olive", lambda m: crops["6"].get(m, 0) / area_ha[m], 0.06),
+    ("fruit", lambda m: crops["1"].get(m, 0) / area_ha[m], 0.015),
+    ("citrus", lambda m: crops["2"].get(m, 0) / area_ha[m], 0.01),
+    ("nuts", lambda m: crops["5"].get(m, 0) / area_ha[m], 0.04),
+    ("cattle", lambda m: cattle.get(m, 0) / MUNIS[m]["area"], 40),
+    ("sheep", lambda m: sheep.get(m, 0) / MUNIS[m]["area"], 6),
+    ("pigs", lambda m: pigs.get(m, 0) / MUNIS[m]["area"], 20),
+    ("industry", lambda m: factory.get(m, 0) / jobs[m] if jobs.get(m, 0) > 3000 else 0, 0.3),
+    ("tourism", lambda m: nights_last.get(m, 0), 25),
+    ("fishing", lambda m: fishers.get(m, 0), 250),
+]
+resources = {}
+for m in MUNIS:
+    scored = sorted(((rv(m) / th, name) for name, rv, th in RULES if area_ha[m] and rv(m) / th >= 1), reverse=True)
+    if scored:
+        resources[m] = [name for _, name in scored[:2]]
+from collections import Counter as _C
+print("resources:", len(resources), "municipalities", dict(_C(r for v in resources.values() for r in v)))
+
 # --- write -------------------------------------------------------------------------
 def pack(ind, digits=1):
     ys = sorted({y for lvl in ("muni", "region") for s in ind[lvl].values() for y in s} | set(ind["pt"]))
@@ -503,6 +558,7 @@ stats = {
         **{f"vote_{b}": pack(vote[b], 2) for b in BLOCS if vote[b]["muni"]},
     },
     "blocs": [b for b in BLOCS if vote[b]["muni"]],
+    "resources": resources,
 
     "sources": {k: {"name": load(c)["name"], "updated": load(c)["updated"]}
                 for k, c in [("0014353", "0014353"), ("0008273", "0008273"), ("0012918", "0012918"),

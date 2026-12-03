@@ -1,6 +1,6 @@
-"""Main roads and railway lines from OpenStreetMap, projected onto the hex world.
+"""Main roads, railway lines and rivers from OpenStreetMap, projected onto the hex world.
 
-Downloads motorways, trunk roads and main/branch railway lines in Portugal from
+Downloads motorways, trunk roads, main/branch railway lines and the main rivers in Portugal from
 the Overpass API (cached in cache/osm/), simplifies them and writes
 data/network.json. Data © OpenStreetMap contributors, ODbL.
 
@@ -26,6 +26,10 @@ QUERIES = {
     "roads": '''[out:json][timeout:300];
 area["ISO3166-1"="PT"][admin_level=2]->.pt;
 way["highway"~"^(motorway|trunk)$"](area.pt);
+out tags geom;''',
+    "rivers": '''[out:json][timeout:300];
+area["ISO3166-1"="PT"][admin_level=2]->.pt;
+way["waterway"="river"]["name"~"^Rio (Tejo|Douro|Guadiana|Mondego|Minho|Zêzere|Sado|Vouga|Lima|Cávado|Tâmega|Sorraia|Mira|Côa|Sabor|Tua|Ave|Paiva|Arade|Alva|Dão|Ocreza|Corgo|Távora)$"](area.pt);
 out tags geom;''',
     "rail": '''[out:json][timeout:300];
 area["ISO3166-1"="PT"][admin_level=2]->.pt;
@@ -91,8 +95,8 @@ def projector():
 def main():
     refresh = "--refresh" in sys.argv
     proj = projector()
-    out = {"motorway": [], "trunk": [], "rail": []}
-    for name in ("roads", "rail"):
+    out = {"motorway": [], "trunk": [], "rail": [], "river": []}
+    for name in ("roads", "rail", "rivers"):
         d = fetch(name, refresh)
         n = 0
         for el in d.get("elements", []):
@@ -102,6 +106,8 @@ def main():
             tags = el.get("tags", {})
             if name == "roads":
                 kind = "motorway" if tags.get("highway") == "motorway" else "trunk"
+            elif name == "rivers":
+                kind = "river"
             else:
                 kind = "rail"
             pts = simplify([proj(g["lon"], g["lat"]) for g in geom], 0.25)

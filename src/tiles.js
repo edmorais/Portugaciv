@@ -340,3 +340,107 @@ export function makeTiles(R = 96) {
   }
   return { R, sprites, capitals };
 }
+
+// ---------------------------------------------------------------- resources ----
+// Round medallions with a pictogram, placed on the map like a strategy game's
+// map resources. Each is drawn once at size 2R x 2R.
+const RES_DRAW = {
+  vine(c, R) {
+    c.fillStyle = "#5b8a3a";
+    c.beginPath(); c.ellipse(R * 0.18, -R * 0.42, R * 0.2, R * 0.12, -0.5, 0, 7); c.fill();
+    c.strokeStyle = "#6b4a2a"; c.lineWidth = R * 0.06;
+    c.beginPath(); c.moveTo(0, -R * 0.5); c.lineTo(0, -R * 0.3); c.stroke();
+    const g = [[-0.18, -0.22], [0, -0.22], [0.18, -0.22], [-0.09, -0.04], [0.09, -0.04], [0, 0.14], [-0.18, 0.14], [0.18, 0.14], [-0.09, 0.32], [0.09, 0.32]];
+    for (const [x, y] of g.slice(0, 9)) {
+      c.fillStyle = "#6c2d8c"; c.beginPath(); c.arc(x * R, y * R, R * 0.12, 0, 7); c.fill();
+      c.fillStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.arc(x * R - R * 0.04, y * R - R * 0.04, R * 0.035, 0, 7); c.fill();
+    }
+  },
+  olive(c, R) {
+    c.strokeStyle = "#6b5a2a"; c.lineWidth = R * 0.05;
+    c.beginPath(); c.moveTo(-R * 0.45, R * 0.4); c.quadraticCurveTo(0, 0, R * 0.42, -R * 0.42); c.stroke();
+    for (const [x, y, a] of [[-0.2, 0.1, -0.9], [0.05, -0.05, 0.6], [0.2, -0.28, -0.7], [-0.05, 0.25, 0.5], [0.3, -0.05, 0.9]]) {
+      c.fillStyle = "#8fa24a"; c.beginPath(); c.ellipse(x * R, y * R, R * 0.2, R * 0.07, a, 0, 7); c.fill();
+    }
+    for (const [x, y] of [[-0.05, -0.2], [0.15, 0.12]]) {
+      c.fillStyle = "#2d3a1a"; c.beginPath(); c.ellipse(x * R, y * R, R * 0.09, R * 0.12, 0.3, 0, 7); c.fill();
+    }
+  },
+  fruit(c, R) {
+    c.fillStyle = "#d23c2c"; c.beginPath(); c.arc(-R * 0.13, R * 0.05, R * 0.3, 0, 7); c.arc(R * 0.13, R * 0.05, R * 0.3, 0, 7); c.fill();
+    c.fillStyle = "rgba(255,255,255,.3)"; c.beginPath(); c.arc(-R * 0.2, -R * 0.05, R * 0.08, 0, 7); c.fill();
+    c.strokeStyle = "#5a3a1a"; c.lineWidth = R * 0.06; c.beginPath(); c.moveTo(0, -R * 0.2); c.lineTo(R * 0.05, -R * 0.42); c.stroke();
+    c.fillStyle = "#5b9a3a"; c.beginPath(); c.ellipse(R * 0.2, -R * 0.38, R * 0.15, R * 0.07, -0.4, 0, 7); c.fill();
+  },
+  citrus(c, R) {
+    c.fillStyle = "#f29a1e"; c.beginPath(); c.arc(0, R * 0.06, R * 0.36, 0, 7); c.fill();
+    c.fillStyle = "rgba(255,255,255,.3)"; c.beginPath(); c.arc(-R * 0.12, -R * 0.06, R * 0.09, 0, 7); c.fill();
+    c.fillStyle = "#4f8f32"; c.beginPath(); c.ellipse(R * 0.12, -R * 0.33, R * 0.17, R * 0.08, -0.5, 0, 7); c.fill();
+  },
+  nuts(c, R) {
+    c.fillStyle = "#8a5a2b"; c.beginPath(); c.moveTo(0, -R * 0.42); c.quadraticCurveTo(R * 0.42, 0, 0, R * 0.38); c.quadraticCurveTo(-R * 0.42, 0, 0, -R * 0.42); c.fill();
+    c.fillStyle = "#c79a62"; c.beginPath(); c.ellipse(0, R * 0.2, R * 0.2, R * 0.1, 0, 0, 7); c.fill();
+    c.strokeStyle = "rgba(255,255,255,.3)"; c.lineWidth = R * 0.04; c.beginPath(); c.moveTo(-R * 0.08, -R * 0.2); c.quadraticCurveTo(-R * 0.15, 0, -R * 0.06, R * 0.12); c.stroke();
+  },
+  cattle(c, R) {
+    c.strokeStyle = "#e9e2d0"; c.lineWidth = R * 0.08; c.lineCap = "round";
+    c.beginPath(); c.moveTo(-R * 0.22, -R * 0.2); c.quadraticCurveTo(-R * 0.45, -R * 0.3, -R * 0.4, -R * 0.48); c.stroke();
+    c.beginPath(); c.moveTo(R * 0.22, -R * 0.2); c.quadraticCurveTo(R * 0.45, -R * 0.3, R * 0.4, -R * 0.48); c.stroke();
+    c.fillStyle = "#7a5332"; c.beginPath(); c.ellipse(0, R * 0.02, R * 0.26, R * 0.32, 0, 0, 7); c.fill();
+    c.fillStyle = "#e6c9a8"; c.beginPath(); c.ellipse(0, R * 0.24, R * 0.18, R * 0.12, 0, 0, 7); c.fill();
+    c.fillStyle = "#1a120c"; for (const x of [-0.1, 0.1]) { c.beginPath(); c.arc(x * R, -R * 0.05, R * 0.04, 0, 7); c.fill(); }
+  },
+  sheep(c, R) {
+    c.fillStyle = "#f2eee4";
+    for (const [x, y] of [[-0.2, 0], [0, -0.1], [0.2, 0], [0.1, 0.15], [-0.1, 0.15], [0, 0.05]]) { c.beginPath(); c.arc(x * R, y * R, R * 0.17, 0, 7); c.fill(); }
+    c.fillStyle = "#2a2622"; c.beginPath(); c.ellipse(-R * 0.36, -R * 0.06, R * 0.11, R * 0.14, -0.4, 0, 7); c.fill();
+    c.fillRect(-R * 0.18, R * 0.25, R * 0.05, R * 0.18); c.fillRect(R * 0.12, R * 0.25, R * 0.05, R * 0.18);
+  },
+  pigs(c, R) {
+    c.fillStyle = "#e89aa6"; c.beginPath(); c.arc(0, R * 0.02, R * 0.34, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(-R * 0.28, -R * 0.18); c.lineTo(-R * 0.18, -R * 0.42); c.lineTo(-R * 0.06, -R * 0.28); c.fill();
+    c.beginPath(); c.moveTo(R * 0.28, -R * 0.18); c.lineTo(R * 0.18, -R * 0.42); c.lineTo(R * 0.06, -R * 0.28); c.fill();
+    c.fillStyle = "#c86f7e"; c.beginPath(); c.ellipse(0, R * 0.12, R * 0.15, R * 0.1, 0, 0, 7); c.fill();
+    c.fillStyle = "#5a2a32"; for (const x of [-0.05, 0.05]) { c.beginPath(); c.arc(x * R, R * 0.12, R * 0.03, 0, 7); c.fill(); }
+    for (const x of [-0.13, 0.13]) { c.beginPath(); c.arc(x * R, -R * 0.08, R * 0.035, 0, 7); c.fill(); }
+  },
+  industry(c, R) {
+    c.fillStyle = "#c7c2b6"; c.beginPath(); c.moveTo(-R * 0.42, R * 0.35); c.lineTo(-R * 0.42, -R * 0.05); c.lineTo(-R * 0.2, R * 0.08);
+    c.lineTo(-R * 0.2, -R * 0.05); c.lineTo(R * 0.02, R * 0.08); c.lineTo(R * 0.02, -R * 0.05); c.lineTo(R * 0.24, R * 0.08); c.lineTo(R * 0.24, R * 0.35); c.fill();
+    c.fillStyle = "#9b9588"; c.fillRect(R * 0.26, -R * 0.38, R * 0.14, R * 0.73);
+    c.fillStyle = "rgba(220,220,220,.8)"; for (const [x, y, r] of [[0.36, -0.45, 0.07], [0.27, -0.52, 0.06], [0.18, -0.58, 0.05]]) { c.beginPath(); c.arc(x * R, y * R, r * R, 0, 7); c.fill(); }
+    c.fillStyle = "#f6d77a"; for (const x of [-0.33, -0.1, 0.12]) c.fillRect(x * R, R * 0.17, R * 0.08, R * 0.08);
+  },
+  tourism(c, R) {
+    c.fillStyle = "#e8cf8a"; c.beginPath(); c.ellipse(0, R * 0.34, R * 0.42, R * 0.1, 0, 0, 7); c.fill();
+    c.strokeStyle = "#5a4a3a"; c.lineWidth = R * 0.05; c.beginPath(); c.moveTo(R * 0.02, -R * 0.2); c.lineTo(R * 0.08, R * 0.34); c.stroke();
+    c.beginPath(); c.moveTo(-R * 0.38, -R * 0.12); c.quadraticCurveTo(0, -R * 0.55, R * 0.42, -R * 0.12); c.closePath();
+    c.fillStyle = "#e04b3a"; c.fill();
+    c.fillStyle = "#f7f1e4"; c.beginPath(); c.moveTo(-R * 0.1, -R * 0.4); c.lineTo(R * 0.12, -R * 0.42); c.lineTo(R * 0.08, -R * 0.12); c.lineTo(-R * 0.12, -R * 0.12); c.fill();
+    c.fillStyle = "#f4c542"; c.beginPath(); c.arc(-R * 0.3, -R * 0.38, R * 0.08, 0, 7); c.fill();
+  },
+  fishing(c, R) {
+    c.fillStyle = "#4f9bd1"; c.beginPath(); c.moveTo(-R * 0.4, 0); c.quadraticCurveTo(0, -R * 0.32, R * 0.25, 0); c.quadraticCurveTo(0, R * 0.32, -R * 0.4, 0); c.fill();
+    c.beginPath(); c.moveTo(R * 0.2, 0); c.lineTo(R * 0.45, -R * 0.2); c.lineTo(R * 0.45, R * 0.2); c.fill();
+    c.fillStyle = "rgba(255,255,255,.4)"; c.beginPath(); c.ellipse(-R * 0.08, -R * 0.06, R * 0.15, R * 0.05, -0.2, 0, 7); c.fill();
+    c.fillStyle = "#10202c"; c.beginPath(); c.arc(-R * 0.25, -R * 0.03, R * 0.04, 0, 7); c.fill();
+  },
+};
+export const RESOURCES = Object.keys(RES_DRAW);
+
+export function makeResourceIcons(R = 48) {
+  const out = {};
+  for (const [name, draw] of Object.entries(RES_DRAW)) {
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 2 * R;
+    const c = cv.getContext("2d");
+    c.translate(R, R);
+    // medallion: shadow, navy disc, gold rim
+    c.fillStyle = "rgba(0,0,0,.35)"; c.beginPath(); c.arc(R * 0.06, R * 0.08, R * 0.9, 0, 7); c.fill();
+    c.fillStyle = "#152331"; c.beginPath(); c.arc(0, 0, R * 0.9, 0, 7); c.fill();
+    c.strokeStyle = "#e7c46a"; c.lineWidth = R * 0.1; c.beginPath(); c.arc(0, 0, R * 0.84, 0, 7); c.stroke();
+    c.save(); c.scale(1.45, 1.45); draw(c, R); c.restore();
+    out[name] = cv;
+  }
+  return out;
+}
