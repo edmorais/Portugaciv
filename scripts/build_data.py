@@ -392,7 +392,11 @@ def pack_ages(a):
             "pt": arr(a["pt"])}
 
 
+# consumer price index (base 2025 = 100), to express euros in 2025 prices
+cpi = {y: num(r) for y, _, r in rows("0014641") if r["geocod"] == "PT" and r.get("dim_3") == "T" and num(r)}
+
 stats = {
+    "cpi": {"years": sorted(cpi), "pt": [cpi[y] for y in sorted(cpi)]},
     "indicators": {
         "pop": pack(pop, 0),
         "ageing": pack(ageing, 1),
@@ -434,7 +438,7 @@ stats = {
                              ("0011141", "0011141"), ("0013312", "0013312"), ("0008571", "0008571"),
                              ("0013209", "0013209"), ("0009880", "0009880"), ("0013287", "0013287"),
                              ("0009881", "0009881"), ("0013288", "0013288"), ("0009876", "0009876"),
-                             ("0013213", "0013213"), ("0013212", "0013212")]},
+                             ("0013213", "0013213"), ("0013212", "0013212"), ("0014641", "0014641")]},
 }
 (OUT / "stats.json").write_text(json.dumps(stats, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 # only the side panel needs these, so the page loads them when a panel first opens

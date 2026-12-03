@@ -61,6 +61,8 @@ SERIES = {
     "0009881": {"Dim3": "T"}, "0013288": {"Dim3": "T"},  # net bed occupancy
     "0009876": {"Dim3": "T"}, "0013213": {"Dim3": "T"},  # guests
     "0013212": {},                            # guests by country of residence (all countries)
+    # prices
+    "0014641": {"Dim3": "T"},                 # consumer price index, all items, base 2025 (annual, 1948-)
 }
 
 

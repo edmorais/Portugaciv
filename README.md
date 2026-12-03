@@ -71,6 +71,10 @@ everything else. When almost every place moved the same way, the scale uses all 
 for that direction; otherwise it diverges around zero (orange down, blue up). Comparisons of
 population or ageing that cross 2021 carry a note about INE's change of method.
 
+**Real euros.** The euro lenses (GDP per capita, earnings, house prices) have a *Current euros
+/ 2025 euros* switch. In 2025 euros, values are deflated with INE's consumer price index
+(series 0014641, 2025 = 100), so colours and changes compare across years on one scale.
+
 The panel also lists where each place's tourist guests come from (country of residence,
 2022–2025). Census values carry forward until the next census. The panel and the timeline
 always show which year a value comes from.

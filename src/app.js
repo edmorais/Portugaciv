@@ -14,6 +14,7 @@ const state = {
   playing: false,
   // terrain overlays: main roads and railway lines
   change: null, // {base: year} when the map shows change since a base year
+  real: false, // euro lenses in 2025 prices instead of current prices
   net: Object.assign({ roads: true, rail: true }, JSON.parse(localStorage.getItem("pciv-net") || "{}")),
 };
 const cam = { x: 0, y: 0, s: 1 }; // world centre (km) and pixels per km
@@ -111,6 +112,15 @@ function valueAt(ind, level, id, y, gap = 0) {
   }
   return null;
 }
+// euros of year y in 2025 prices, with INE's consumer price index (2025 = 100)
+let CPI = null;
+function deflate(v, y) {
+  if (!CPI) CPI = new Map(S.cpi.years.map((yy, i) => [yy, S.cpi.pt[i]]));
+  const c = CPI.get(y);
+  return c ? (v * 100) / c : v;
+}
+const isEur = (lens) => lens.fmt === "eur";
+const useReal = (lens) => state.real && isEur(lens);
 function areaOf(level, id) {
   if (level === "muni") return munis[id].area;
   if (level === "region") return regions[id].area;
@@ -123,12 +133,13 @@ function lensValue(lens, level, id, y = year()) {
     const p = valueAt("pop", level, id, y, lens.gap);
     return p && { v: p.v / areaOf(level, id), y: p.y };
   }
+  const fix = (r) => (useReal(lens) ? deflate(r.v * (lens.mult || 1), r.y) : r.v * (lens.mult || 1));
   if (lens.regionOnly && level === "muni") {
     const r = valueAt(lens.ind, "region", munis[id].nuts3, y, lens.gap);
-    return r && { ...r, v: r.v * (lens.mult || 1), fromRegion: true };
+    return r && { ...r, v: fix(r), fromRegion: true };
   }
   const r = valueAt(lens.ind, level, id, y, lens.gap);
-  return r && { ...r, v: r.v * (lens.mult || 1) };
+  return r && { ...r, v: fix(r) };
 }
 
 // fixed class breaks per lens, from all years pooled, so colours compare over time
@@ -137,14 +148,15 @@ const breaksCache = {};
 // comparison); rates and densities keep one scale across all years.
 function breaks(lens) {
   if (isChange()) return changeBreaks(lens);
-  const sel = lens.perYear ? lensValue(lens, "pt", null)?.y ?? year() : null;
-  const key = lens.id + (lens.perYear ? ":" + sel : "");
+  const perYear = lens.perYear && !useReal(lens);
+  const sel = perYear ? lensValue(lens, "pt", null)?.y ?? year() : null;
+  const key = lens.id + (perYear ? ":" + sel : "") + (useReal(lens) ? ":real" : "");
   if (breaksCache[key]) return breaksCache[key];
   const vals = [];
   const level = lens.regionOnly ? "region" : "muni";
   const ids = Object.keys(level === "muni" ? munis : regions);
   const I = S.indicators[lens.ind];
-  for (const y of lens.perYear ? [sel] : I.years) for (const id of ids) {
+  for (const y of perYear ? [sel] : I.years) for (const id of ids) {
     const v = lensValue(lens, level, id, y);
     if (v && v.y === y) vals.push(v.v);
   }
@@ -166,7 +178,7 @@ function breaks(lens) {
   return (breaksCache[key] = { b, colors });
 }
 function changeBreaks(lens) {
-  const key = `chg:${lens.id}:${changeBase()}:${year()}`;
+  const key = `chg:${lens.id}:${changeBase()}:${year()}${useReal(lens) ? ":real" : ""}`;
   if (breaksCache[key]) return breaksCache[key];
   const level = lens.regionOnly ? "region" : "muni";
   const vals = Object.keys(level === "muni" ? munis : regions)
@@ -738,6 +750,14 @@ function drawNetwork(x0, y0, x1, y1, px) {
     ctx.strokeStyle = "#e3683b"; ctx.lineWidth = Math.max(1.1, px * 0.095); ctx.stroke(mp);
   }
   ctx.restore();
+}
+function setReal(on) {
+  state.real = on;
+  buildLensColors();
+  buildMinimap();
+  renderAll();
+  writeHash();
+  requestDraw();
 }
 function setChange(on, base) {
   if (on) {
@@ -1337,15 +1357,16 @@ const ICONS = {
 };
 function renderTopbar() {
   const y = year();
+  const r = (v) => (v && state.real ? { ...v, v: deflate(v.v, v.y) } : v); // euros in 2025 prices
   const items = [
     ["pop", t("population"), valueAt("pop", "pt", null, y, 10), (v) => compact(v)],
-    ["gdp", state.lang === "pt" ? "PIB" : "GDP", valueAt("gdp", "pt", null, y, 1), (v) => (state.lang === "pt" ? nf(1).format(v / 1000) + " mil M€" : "€" + nf(1).format(v / 1000) + "bn")],
-    ["gdppc", L(lensById("gdppc").name), valueAt("gdppc", "pt", null, y, 1), (v) => eur(v * 1000)],
-    ["earn", L(lensById("earn").name), valueAt("earn", "pt", null, y, 1), (v) => eur(v)],
+    ["gdp", state.lang === "pt" ? "PIB" : "GDP", r(valueAt("gdp", "pt", null, y, 1)), (v) => (state.lang === "pt" ? nf(1).format(v / 1000) + " mil M€" : "€" + nf(1).format(v / 1000) + "bn")],
+    ["gdppc", L(lensById("gdppc").name), r(valueAt("gdppc", "pt", null, y, 1)), (v) => eur(v * 1000)],
+    ["earn", L(lensById("earn").name), r(valueAt("earn", "pt", null, y, 1)), (v) => eur(v)],
     ["higher", L(lensById("higher").name), valueAt("higher", "pt", null, y, 10), (v) => nf(1).format(v) + " %"],
     ["ageing", L(lensById("ageing").name), valueAt("ageing", "pt", null, y, 10), (v) => nf(0).format(v)],
     ["doctors", L(lensById("doctors").name), valueAt("doctors", "pt", null, y, 1), (v) => nf(1).format(v) + "‰"],
-    ["house", L(lensById("house").name), valueAt("house", "pt", null, y, 0), (v) => eur(v) + "/m²"],
+    ["house", L(lensById("house").name), r(valueAt("house", "pt", null, y, 0)), (v) => eur(v) + "/m²"],
     ["nights", state.lang === "pt" ? "Hóspedes" : "Tourist guests", valueAt("guests", "pt", null, y, 0), (v) => compact(v)],
   ];
   $("#res").innerHTML = items.map(([k, label, val, f]) => `
@@ -1436,7 +1457,7 @@ function renderLegend() {
   const earlier = stops().filter((v) => v < year());
   const unit = chg
     ? `${isRate(lens) ? t("pp") : "%"} · ${yearLabel(base)}–${yearLabel(year())}`
-    : `${L(lens.unit)}${lens.perYear ? ` · ${lensValue(lens, "pt", null)?.y ?? year()}` : ""}`;
+    : `${L(lens.unit)}${useReal(lens) ? ` · ${t("prices2025")}` : lens.perYear ? ` · ${lensValue(lens, "pt", null)?.y ?? year()}` : ""}`;
   el.innerHTML = `
     ${legendHead(L(lens.name), unit)}
     <div class="lg-mode" role="group">
@@ -1444,11 +1465,16 @@ function renderLegend() {
       <button data-mode="change" aria-pressed="${chg}" ${earlier.length ? "" : "disabled"}>${t("change")}</button>
       ${chg ? `<label class="lg-base">${t("since")} <select>${earlier.map((y) => `<option value="${y}" ${y === base ? "selected" : ""}>${yearLabel(y)}</option>`).join("")}</select></label>` : ""}
     </div>
+    ${isEur(lens) ? `<div class="lg-mode lg-prices" role="group">
+      <button data-real="0" aria-pressed="${!state.real}">${t("nominal")}</button>
+      <button data-real="1" aria-pressed="${state.real}">${t("real")}</button>
+    </div>` : ""}
     <div class="lg-ramp" role="img" aria-label="${L(lens.name)}: ${b.map(f).join(", ")}">${colors.map((c) => `<i style="background:${c}"></i>`).join("")}</div>
     <div class="lg-ticks" aria-hidden="true">${b.map((v) => `<span>${f(v)}</span>`).join("")}</div>
     ${chg && ["pop", "ageing"].includes(lens.id) && base < 2021 && year() >= 2021 ? `<div class="lg-warn">${t("breakTip")}</div>` : ""}
-    <div class="lg-desc lg-extra">${chg ? t("changeNote") + " " : ""}${L(lens.desc)}</div>`;
-  el.querySelectorAll(".lg-mode button").forEach((btn) => btn.addEventListener("click", () => setChange(btn.dataset.mode === "change")));
+    <div class="lg-desc lg-extra">${chg ? t("changeNote") + " " : ""}${useReal(lens) ? t("realNote") + " " : ""}${L(lens.desc)}</div>`;
+  el.querySelectorAll(".lg-mode button[data-mode]").forEach((btn) => btn.addEventListener("click", () => setChange(btn.dataset.mode === "change")));
+  el.querySelectorAll(".lg-prices button").forEach((btn) => btn.addEventListener("click", () => setReal(btn.dataset.real === "1")));
   el.querySelector(".lg-base select")?.addEventListener("change", (e) => setChange(true, +e.target.value));
   wireLegend(el);
 }
@@ -1731,6 +1757,7 @@ function readHash() {
   if (y >= 1864 && y <= LAST_YEAR) state.year = y;
   const chg = +p.get("chg");
   state.change = chg >= 1864 && chg <= LAST_YEAR ? { base: chg } : null;
+  state.real = p.get("real") === "1";
   const sel = p.get("sel");
   if (sel) {
     const [k, id] = sel.split(":");
@@ -1753,6 +1780,7 @@ function writeHash() {
   p.set("lens", state.lens);
   p.set("year", state.year);
   if (state.change) p.set("chg", changeBase() ?? state.change.base);
+  if (state.real) p.set("real", 1);
   if (state.sel) p.set("sel", (state.sel.type === "region" ? "r:" : "m:") + state.sel.id);
   p.set("at", [cam.x.toFixed(1), cam.y.toFixed(1), cam.s.toFixed(2)].join(","));
   p.set("lang", state.lang);
