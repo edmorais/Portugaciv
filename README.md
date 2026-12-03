@@ -93,7 +93,12 @@ python scripts/fetch_ine.py          # downloads INE series into cache/ine (add 
 python scripts/build_world.py        # hex grid, terrain and municipality ownership -> data/world.json
 python scripts/build_data.py         # indicators per municipality, region and Portugal -> data/stats.json
 python scripts/build_network.py      # motorways, main roads and railways from OpenStreetMap -> data/network.json
+python scripts/check_data.py         # sanity checks; exits with an error if something is wrong
 ```
+
+`check_data.py` verifies that every municipality owns hexes and its population shares add
+up to 1, that regions add up to the national total, that values sit in plausible ranges,
+and that the labels in INE's series still match the municipal codes the build relies on.
 
 `build_world.py` also downloads about 55 terrain tiles (7 MB) into `cache/terrain` on its
 first run. The scripts need only the Python standard library.

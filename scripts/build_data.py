@@ -255,6 +255,24 @@ sum_regions(edu_tot, fill_only=False)
 higher = ratio(edu_sup, edu_tot)
 
 illit = split(["0014375"], dims={"dim_3": "T"})
+# INE's historical illiteracy series has corrupt values (1920: Lisboa 640 %, Loulé 271 %,
+# others far too low). Drop a value outside 0-100, or more than 40 points away from the
+# average of the censuses on either side.
+dropped = 0
+for m, ser in illit["muni"].items():
+    orig = {y: v for y, v in ser.items() if 0 <= v <= 100}  # neighbours to compare with
+    ys = sorted(orig)
+    for y in sorted(ser):
+        v = ser[y]
+        bad = y not in orig
+        if not bad:
+            i = ys.index(y)
+            if 0 < i < len(ys) - 1:
+                bad = abs(v - (orig[ys[i - 1]] + orig[ys[i + 1]]) / 2) > 40
+        if bad:
+            del ser[y]
+            dropped += 1
+print(f"illiteracy: dropped {dropped} implausible census values")
 weighted_regions(illit, pop)
 
 # --- income -------------------------------------------------------------------

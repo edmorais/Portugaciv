@@ -410,15 +410,25 @@ def main():
     owned = {}
     for h in land:
         owned.setdefault(h["pid"], []).append((h["q"], h["r"]))
+    muni_hexes = {}
+    for h in land:
+        muni_hexes.setdefault(h["pid"][:4], []).append(h)
     for pid, p in parishes.items():
         if p["area"] < 2 * hex_area or pid not in owned:
+            # count a small parish at its centroid, but only on a hex of its own
+            # municipality (the centroid hex may belong to a neighbour)
+            m = pid[:4]
             k = pixel_to_hex(*p["c"])
-            if k not in hexes or not hexes[k]["pid"]:
-                k = owned.get(pid, [None])[0]
-            if k:
-                hexpop[k] = hexpop.get(k, 0) + p["pop"]
+            if k not in hexes or not hexes[k]["pid"] or hexes[k]["pid"][:4] != m:
+                cand = muni_hexes.get(m)
+                if not cand:
+                    continue
+                cx, cy = p["c"]
+                best = min(cand, key=lambda h: (h["x"] - cx) ** 2 + (h["y"] - cy) ** 2)
+                k = (best["q"], best["r"])
+            hexpop[k] = hexpop.get(k, 0) + p["pop"]
         else:
-            share = p["pop"] * hex_area / p["area"]
+            share = p["pop"] / len(owned[pid])  # spread evenly, so the parish total is kept
             for k in owned[pid]:
                 hexpop[k] = hexpop.get(k, 0) + share
     # each hex's share of its municipality's people (2023 parish populations);
