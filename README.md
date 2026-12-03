@@ -104,7 +104,9 @@ every series code with its last update date.
 - Towns and cities change with the timeline: each municipality's population in a year is
   spread over its hexes using the 2023 parish distribution, and the density sets the tile.
 - Relief: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS (zoom 9).
-- Terrain types are stylised from elevation and region. They are not a land-cover map.
+- Land cover on the mainland comes from DGT's Land Use and Land Cover Map (COS) 2023, read
+  from its WMS service: each hex takes its dominant class (built-up areas left out), sampled
+  on a 750 m grid. The Azores and Madeira keep a terrain stylised from elevation.
 - The Azores and Madeira keep their true shapes and scale. The distances between islands
   are shortened so they fit beside the mainland.
 

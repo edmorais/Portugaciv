@@ -377,3 +377,7 @@ body:has(#panel.open) #bottom {
     right: calc(min(400px, 92vw) + 12px);
   }
 }
+
+/* long keys (land cover, resources) fold behind the "i" button on every screen */
+#legend:not(.open) .lg-key { display: none; }
+#legend.has-key .lg-more { display: block; }

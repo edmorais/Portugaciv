@@ -315,6 +315,24 @@ function buildTerrainColors() {
   if (!natColor) natColor = naturalColors();
   terrainColor = hexes.map((h, i) => (h.u ? urbanColor(h.u, natColor[i]) : natColor[i]));
 }
+// Land cover from DGT's COS 2023 (mainland). Islands keep the stylised terrain.
+const LC = {
+  farm: { c: "#c8b25a", pt: "Cultivo", en: "Farmland" },
+  rice: { c: "#9cc07a", pt: "Arrozal", en: "Rice fields" },
+  vineyard: { c: "#a2874a", pt: "Vinha", en: "Vineyards" },
+  orchard: { c: "#86a855", pt: "Pomar", en: "Orchards" },
+  olive: { c: "#9ea36a", pt: "Olival", en: "Olive groves" },
+  pasture: { c: "#94b257", pt: "Pastagem", en: "Pasture" },
+  montado: { c: "#b8a463", pt: "Montado", en: "Montado (cork/holm oak)" },
+  eucalyptus: { c: "#6e9b4c", pt: "Eucaliptal", en: "Eucalyptus" },
+  pine: { c: "#3e6a36", pt: "Pinhal", en: "Pine forest" },
+  broadleaf: { c: "#557f3c", pt: "Folhosas", en: "Broadleaf forest" },
+  scrub: { c: "#8d9660", pt: "Mato", en: "Scrub" },
+  sand: { c: "#ddcb93", pt: "Areal", en: "Sand and dunes" },
+  rock: { c: "#9b958b", pt: "Rocha", en: "Rock" },
+  marsh: { c: "#6f9c8f", pt: "Zona húmida", en: "Wetland" },
+  water: { c: "#2f7ba2", pt: "Albufeira", en: "Reservoir" },
+};
 function naturalColors() {
   return hexes.map((h, i) => {
     let c = TERRAIN[h.t];
@@ -326,8 +344,14 @@ function naturalColors() {
       return `rgba(${r},${g},${b},${a.toFixed(2)})`;
     }
     if (!h.m) return c;
-    if (h.f === 1) c = mix(c, "#3f6b2f", h.t === "plains" ? 0.45 : 0.55);
-    if (h.f === 2) c = mix(c, "#7f8a43", 0.35);
+    if (h.lc && LC[h.lc]) {
+      c = LC[h.lc].c;
+      if (h.t === "mountain") c = mix(c, TERRAIN.mountain, 0.5);
+      else if (h.t === "hills") c = mix(c, TERRAIN.hills, 0.15);
+    } else {
+      if (h.f === 1) c = mix(c, "#3f6b2f", h.t === "plains" ? 0.45 : 0.55);
+      if (h.f === 2) c = mix(c, "#7f8a43", 0.35);
+    }
     const elevTint = Math.min(1, h.e / 1400);
     c = shade(c, 0.12 * elevTint - 0.04);
     return shade(c, (Math.round(hash(i) * 4) - 2) * 0.025);
@@ -379,9 +403,9 @@ async function init() {
   HEX = W.hex;
   munis = W.munis;
   regions = W.regions;
-  hexes = W.hexes.map(([q, r, m, tt, f, e, c, sh]) => {
+  hexes = W.hexes.map(([q, r, m, tt, f, e, c, sh, lc]) => {
     const [x, y] = hexXY(q, r);
-    return { q, r, x, y, m, t: tt, f, e, c, sh: sh || 0, u: 0, reg: m ? munis[m].nuts3 : null };
+    return { q, r, x, y, m, t: tt, f, e, c, sh: sh || 0, lc: lc || null, u: 0, reg: m ? munis[m].nuts3 : null };
   });
   byKey = new Map(hexes.map((h, i) => [h.q + "," + h.r, i]));
   for (const id in munis) {
@@ -654,6 +678,9 @@ function drawDecorations(x0, y0, x1, y1, px) {
   const lensOn = !!lensColor;
   const P = () => new Path2D();
   const mDark = P(), mLight = P(), snow = P(), hills = P(), tree1 = P(), tree2 = P(), cork = P(), furrow = P();
+  // land-cover textures
+  const D = { pine: P(), euca: P(), broad: P(), oak: P(), oliveDot: P(), vineRow: P(), orchard: P(), furrow2: P(),
+    rice: P(), bush: P(), stone: P(), reed: P(), wave: P() };
 
   const s = cam.s, ox = vw / 2 - cam.x * s, oy = vh / 2 - cam.y * s;
   for (let i = 0; i < hexes.length; i++) {
@@ -674,7 +701,8 @@ function drawDecorations(x0, y0, x1, y1, px) {
       hills.moveTo(sx + px * 0.3 + r2 * Math.cos(Math.PI * 1.1), sy + px * 0.05 + r2 * Math.sin(Math.PI * 1.1));
       hills.arc(sx + px * 0.3, sy + px * 0.05, r2, Math.PI * 1.1, Math.PI * 1.9);
     }
-    if (h.f === 1 && h.t === "grassland" || h.f === 1 && (h.t === "hills" || h.t === "plains")) {
+    if (h.lc) { if (h.t !== "mountain" || px > 14) landCoverDecor(D, h, i, sx, sy, px); }
+    else if (h.f === 1 && h.t === "grassland" || h.f === 1 && (h.t === "hills" || h.t === "plains")) {
       const tw = px * 0.2;
       for (let k = 0; k < 3; k++) {
         const dx = (hash(i * 13 + k) - 0.5) * px * 1.1, dy = (hash(i * 17 + k) - 0.5) * px * 0.9;
@@ -688,7 +716,7 @@ function drawDecorations(x0, y0, x1, y1, px) {
       }
     }
 
-    if (h.t === "plains" && !h.f && px > 10 && hash(i * 7 + 3) < 0.35) {
+    if (!h.lc && h.t === "plains" && !h.f && px > 10 && hash(i * 7 + 3) < 0.35) {
       for (let k = -1; k <= 1; k++) { furrow.moveTo(sx - px * 0.4, sy + k * px * 0.25); furrow.lineTo(sx + px * 0.4, sy + k * px * 0.25); }
     }
   }
@@ -702,7 +730,76 @@ function drawDecorations(x0, y0, x1, y1, px) {
   ctx.fillStyle = "#264a1e"; ctx.fill(tree2);
   ctx.fillStyle = "#4b5a26"; ctx.fill(cork);
   ctx.strokeStyle = "rgba(120,95,40,0.35)"; ctx.lineWidth = 1; ctx.stroke(furrow);
+  const lw = Math.max(1, px * 0.06);
+  ctx.strokeStyle = "rgba(110,86,36,0.45)"; ctx.lineWidth = lw; ctx.stroke(D.furrow2);
+  ctx.strokeStyle = "rgba(90,150,190,0.55)"; ctx.lineWidth = lw; ctx.stroke(D.rice);
+  ctx.strokeStyle = "#5f7a2e"; ctx.lineWidth = Math.max(1, px * 0.08); ctx.stroke(D.vineRow);
+  ctx.strokeStyle = "rgba(80,110,90,0.7)"; ctx.lineWidth = lw; ctx.stroke(D.reed);
+  ctx.strokeStyle = "rgba(210,235,245,0.5)"; ctx.lineWidth = lw; ctx.stroke(D.wave);
+  ctx.fillStyle = "#6f7a4a"; ctx.fill(D.oliveDot);
+  ctx.fillStyle = "#4f7a34"; ctx.fill(D.orchard);
+  ctx.fillStyle = "#6c7444"; ctx.fill(D.bush);
+  ctx.fillStyle = "#7d776e"; ctx.fill(D.stone);
+  ctx.fillStyle = "#5a6a2c"; ctx.fill(D.oak);
+  ctx.fillStyle = "#2d4f26"; ctx.fill(D.broad);
+  ctx.fillStyle = "#1f3f1c"; ctx.fill(D.pine);
+  ctx.fillStyle = "#5c8a3e"; ctx.fill(D.euca);
   ctx.restore();
+}
+
+// one hex's land-cover texture, added to the batched paths in D
+function landCoverDecor(D, h, i, sx, sy, px) {
+  const rnd = (k) => hash(i * 31 + k);
+  const at = (k, spread = 1.1) => [sx + (rnd(k) - 0.5) * px * spread, sy + (rnd(k + 50) - 0.5) * px * spread * 0.85];
+  const circle = (p, x, y, r) => { p.moveTo(x + r, y); p.arc(x, y, r, 0, 6.2832); };
+  switch (h.lc) {
+    case "pine":
+      for (let k = 0; k < 4; k++) {
+        const [x, y] = at(k), w = px * 0.17;
+        D.pine.moveTo(x, y - w * 2); D.pine.lineTo(x - w, y + w * 0.5); D.pine.lineTo(x + w, y + w * 0.5); D.pine.closePath();
+      }
+      break;
+    case "eucalyptus":
+      for (let k = 0; k < 4; k++) { const [x, y] = at(k); D.euca.moveTo(x + px * 0.08, y); D.euca.ellipse(x, y, px * 0.08, px * 0.22, 0, 0, 6.2832); }
+      break;
+    case "broadleaf":
+      for (let k = 0; k < 3; k++) { const [x, y] = at(k); circle(D.broad, x, y, px * 0.17); }
+      break;
+    case "montado":
+      for (let k = 0; k < 2; k++) { const [x, y] = at(k, 1.2); circle(D.oak, x, y, px * 0.14); }
+      if (px > 10) for (let k = 2; k < 6; k++) { const [x, y] = at(k, 1.3); circle(D.bush, x, y, px * 0.03); }
+      break;
+    case "olive":
+      for (let r = -1; r <= 1; r++) for (let c = -1; c <= 1; c++) circle(D.oliveDot, sx + c * px * 0.32, sy + r * px * 0.28, px * 0.07);
+      break;
+    case "orchard":
+      for (let r = -1; r <= 1; r += 2) for (let c = -1; c <= 1; c++) circle(D.orchard, sx + c * px * 0.3, sy + r * px * 0.2, px * 0.1);
+      break;
+    case "vineyard":
+      for (let k = -2; k <= 2; k++) { D.vineRow.moveTo(sx - px * 0.45, sy + k * px * 0.17 + px * 0.08); D.vineRow.lineTo(sx + px * 0.45, sy + k * px * 0.17 - px * 0.08); }
+      break;
+    case "farm":
+      if (px > 8) {
+        const a = rnd(3) < 0.5 ? 0.12 : -0.12;
+        for (let k = -2; k <= 2; k++) { D.furrow2.moveTo(sx - px * 0.45, sy + k * px * 0.18 - a * px); D.furrow2.lineTo(sx + px * 0.45, sy + k * px * 0.18 + a * px); }
+      }
+      break;
+    case "rice":
+      for (let k = -2; k <= 2; k++) { D.rice.moveTo(sx - px * 0.45, sy + k * px * 0.17); D.rice.lineTo(sx + px * 0.45, sy + k * px * 0.17); }
+      break;
+    case "scrub":
+      if (px > 8) for (let k = 0; k < 5; k++) { const [x, y] = at(k, 1.2); circle(D.bush, x, y, px * 0.06); }
+      break;
+    case "rock":
+      for (let k = 0; k < 4; k++) { const [x, y] = at(k); circle(D.stone, x, y, px * 0.07); }
+      break;
+    case "marsh":
+      for (let k = 0; k < 4; k++) { const [x, y] = at(k); D.reed.moveTo(x, y); D.reed.lineTo(x - px * 0.05, y - px * 0.2); D.reed.moveTo(x, y); D.reed.lineTo(x + px * 0.06, y - px * 0.18); }
+      break;
+    case "water":
+      for (let k = -1; k <= 1; k++) { D.wave.moveTo(sx - px * 0.3, sy + k * px * 0.25); D.wave.quadraticCurveTo(sx - px * 0.15, sy + k * px * 0.25 - px * 0.08, sx, sy + k * px * 0.25); D.wave.quadraticCurveTo(sx + px * 0.15, sy + k * px * 0.25 + px * 0.08, sx + px * 0.3, sy + k * px * 0.25); }
+      break;
+  }
 }
 
 let selSegs = { key: null, segs: [] };
@@ -1532,19 +1629,18 @@ function renderLegend() {
   const lens = lensDef();
   const el = $("#legend");
   if (!lens) {
-    el.innerHTML = `${legendHead(t("terrain"), "")}<div class="lg-terrain lg-extra">${[
-      ["grassland", { pt: "Prado", en: "Grassland" }], ["plains", { pt: "Planície", en: "Plains" }],
-      ["hills", { pt: "Colinas", en: "Hills" }], ["mountain", { pt: "Montanha", en: "Mountains" }],
-      ["coast", { pt: "Litoral", en: "Coast" }], ["town", { pt: "Vila", en: "Town" }],
-      ["city", { pt: "Cidade", en: "City" }], ["metro", { pt: "Metrópole", en: "Metropolis" }],
-    ].map(([k, n]) => `<span><i style="background:${TERRAIN[k]}"></i>${L(n)}</span>`).join("")}</div>
+    el.innerHTML = `${legendHead(t("terrain"), "")}<div class="lg-terrain lg-extra lg-key">${[
+      ...Object.values(LC).map((v) => [v.c, v]),
+      [TERRAIN.mountain, { pt: "Montanha", en: "Mountains" }],
+      [TERRAIN.town, { pt: "Vila", en: "Town" }], [TERRAIN.city, { pt: "Cidade", en: "City" }], [TERRAIN.metro, { pt: "Metrópole", en: "Metropolis" }],
+    ].map(([c, n]) => `<span><i style="background:${c}"></i>${L(n)}</span>`).join("")}</div>
       <div class="lg-desc lg-extra">${t("urbanNote")} ${t("resNote")}</div>
       ${NET ? `<div class="lg-net">
         <button class="net-toggle" data-net="roads" aria-pressed="${state.net.roads}"><i class="sym road"></i>${t("roads")}</button>
         <button class="net-toggle" data-net="rail" aria-pressed="${state.net.rail}"><i class="sym rail"></i>${t("rail")}</button>
         <button class="net-toggle" data-net="res" aria-pressed="${state.net.res}"><img class="sym res" src="${resIconURL("vine")}" alt="">${t("resources")}</button>
       </div>
-      <div class="lg-res lg-extra">${RESOURCES.map((r) => `<span><img src="${resIconURL(r)}" alt="">${t("res_" + r)}</span>`).join("")}
+      <div class="lg-res lg-extra lg-key">${RESOURCES.map((r) => `<span><img src="${resIconURL(r)}" alt="">${t("res_" + r)}</span>`).join("")}
       </div><div class="lg-credit lg-extra">${t("netNote")} ${t("osmCredit")}</div>` : ""}`;
     el.querySelectorAll(".net-toggle").forEach((b) => b.addEventListener("click", () => setNet(b.dataset.net, !state.net[b.dataset.net])));
     wireLegend(el);
@@ -1603,6 +1699,7 @@ function legendHead(title, unit) {
 }
 function wireLegend(el) {
   el.classList.toggle("open", legendOpen);
+  el.classList.toggle("has-key", !!el.querySelector(".lg-key")); // keys fold away on every screen
   el.querySelector(".lg-more").addEventListener("click", () => {
     legendOpen = !legendOpen;
     el.classList.toggle("open", legendOpen);

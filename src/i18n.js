@@ -93,7 +93,7 @@ export const STR = {
         <li>Vilas, cidades e metrópoles: a população de cada município em cada ano é repartida pelos hexágonos segundo a distribuição das freguesias em 2023. A densidade resultante decide o tipo de povoação. Para anos antigos, é uma aproximação: não reconstitui a forma das cidades nessa época.</li>
         <li>Autoestradas, IP/IC e linhas ferroviárias principais: OpenStreetMap (© OpenStreetMap contributors, ODbL), traçado atual.</li>
         <li>Analfabetismo: a série histórica do INE tem valores impossíveis em alguns municípios (sobretudo em 1920, por exemplo Lisboa com 640 %). Esses valores, e os que se afastam mais de 40 pontos da média dos Censos anterior e seguinte, não são mostrados.</li>
-        <li>O tipo de terreno é estilizado. Vem da altitude e da região, não de um mapa de ocupação do solo.</li>
+        <li>Ocupação do solo no continente: Carta de Ocupação do Solo (COS) 2023 da Direção-Geral do Território, por amostragem em cada hexágono (classe dominante, sem as áreas construídas). Nos Açores e na Madeira, o terreno é estilizado a partir da altitude.</li>
         <li>Os Açores e a Madeira mantêm a forma e a escala das ilhas, mas as distâncias entre ilhas foram encurtadas para caberem junto ao continente.</li>
         <li>As estimativas anuais de população a partir de 2021 usam fontes administrativas (o INE assinala uma quebra de série entre 2020 e 2021) e somam mais residentes do que os Censos 2021.</li>
         <li>Educação: as taxas escolares são da DGEEC e referem-se ao ano letivo que termina no ano indicado. Saúde: médicos por município de residência; enfermeiros por município onde trabalham.</li>
@@ -196,7 +196,7 @@ export const STR = {
         <li>Towns, cities and metropolises: each municipality's population in each year is spread over its hexes using the 2023 parish distribution. The resulting density sets the settlement type. For early years this is an approximation, not a reconstruction of how cities looked then.</li>
         <li>Motorways, main roads and main railway lines: OpenStreetMap (© OpenStreetMap contributors, ODbL), current network.</li>
         <li>Illiteracy: INE's historical series has impossible values for some municipalities (mostly in 1920, such as Lisboa at 640 %). Those values, and any more than 40 points away from the average of the censuses before and after, are not shown.</li>
-        <li>Terrain types are stylised. They come from elevation and region, not from a land-cover map.</li>
+        <li>Land cover on the mainland: the 2023 Land Use and Land Cover Map (COS) of Direção-Geral do Território, sampled in each hex (dominant class, built-up areas left out). In the Azores and Madeira the terrain is stylised from elevation.</li>
         <li>The Azores and Madeira keep their true island shapes and scale, but the distances between islands are shortened so they fit beside the mainland.</li>
         <li>Annual population estimates from 2021 use administrative sources (INE flags a series break between 2020 and 2021) and count more residents than the 2021 census.</li>
         <li>Education: school rates come from DGEEC and refer to the school year ending in the year shown. Health: doctors by municipality of residence; nurses by municipality of work.</li>

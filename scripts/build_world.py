@@ -262,6 +262,139 @@ def elevation(lon, lat):
     return px[i] * 256 + px[i + 1] + px[i + 2] / 256 - 32768
 
 
+# --- land cover: DGT's Carta de Ocupação do Solo (COS) 2023, mainland only -------------------
+# The WMS renders each of COS's 93 classes in its own flat colour (anti-aliasing off), so a
+# pixel's colour gives its class. Tiles of 1 x 1 degree at 0.004 degrees per pixel are cached.
+COS_LAYER = "COS-S2:cos2023v1-s2"
+COS_WMS = ("https://geo2.dgterritorio.gov.pt/geoserver/ows?service=WMS&version=1.1.1&request=GetMap"
+           "&layers={layer}&styles=&srs=EPSG:4326&bbox={x0},{y0},{x1},{y1}&width={n}&height={n}"
+           "&format=image/png&transparent=true&format_options=antialias:none")
+COS_LEGEND = ("https://geo2.dgterritorio.gov.pt/geoserver/ows?service=WMS&version=1.1.0&request=GetLegendGraphic"
+              "&layer={layer}&format=application/json")
+COS_RES = 0.004
+COS_N = 250  # pixels per 1-degree tile
+
+
+def cos_group(code):
+    """COS level-4 code -> the map's land-cover group."""
+    if code.startswith("1."):
+        return "urban"
+    if code == "2.1.1.2":
+        return "rice"
+    if code == "2.2.1.1":
+        return "vineyard"
+    if code == "2.2.2.1":
+        return "orchard"
+    if code == "2.2.3.1":
+        return "olive"
+    if code.startswith("2."):
+        return "farm"
+    if code.startswith("3."):
+        return "pasture"
+    if code.startswith("4."):
+        return "montado"  # cork and holm oak (and other) agro-forestry
+    if code in ("5.1.1.6", "5.1.1.7"):
+        return "eucalyptus"  # eucalyptus and acacias
+    if code.startswith("5.1.2"):
+        return "pine"
+    if code.startswith("5."):
+        return "broadleaf"
+    if code in ("6.1.1.1", "7.1.3.1"):
+        return "scrub"
+    if code.startswith("7.1.1"):
+        return "sand"
+    if code.startswith("7."):
+        return "rock"
+    if code.startswith("8.") or code in ("9.2.1.1", "9.3.1.1", "9.3.2.1", "9.3.3.1"):
+        return "marsh"
+    if code == "9.3.4.1":
+        return None  # ocean
+    if code.startswith("9."):
+        return "water"
+    return None
+
+
+def cos_palette():
+    path = CACHE / "landcover" / "cos2023_legend.json"
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        req = urllib.request.Request(COS_LEGEND.format(layer=COS_LAYER), headers={"User-Agent": "portugaciv-data-build"})
+        path.write_bytes(urllib.request.urlopen(req, timeout=120).read())
+    legend = json.loads(path.read_bytes().decode("latin-1"))
+    pal = {}
+    for rule in legend["Legend"][0]["rules"]:
+        fill = rule["symbolizers"][0].get("Polygon", {}).get("fill")
+        code = (rule.get("title") or "").split(" ")[0]
+        if fill:
+            pal[tuple(int(fill[i:i + 2], 16) for i in (1, 3, 5))] = cos_group(code)
+    return pal
+
+
+_cos_tiles = {}
+
+
+def cos_tile(ix, iy):
+    """1 x 1 degree tile whose south-west corner is (ix, iy) in whole degrees."""
+    key = (ix, iy)
+    if key not in _cos_tiles:
+        path = CACHE / "landcover" / f"cos2023_{ix}_{iy}.png"
+        if not path.exists():
+            url = COS_WMS.format(layer=COS_LAYER, x0=ix, y0=iy, x1=ix + 1, y1=iy + 1, n=COS_N)
+            for t in range(4):
+                try:
+                    req = urllib.request.Request(url, headers={"User-Agent": "portugaciv-data-build"})
+                    path.write_bytes(urllib.request.urlopen(req, timeout=180).read())
+                    break
+                except Exception as e:  # noqa: BLE001
+                    print("  retry", url, e)
+                    time.sleep(3 + 5 * t)
+            else:
+                raise SystemExit("land-cover download failed")
+            time.sleep(0.3)
+        _cos_tiles[key] = decode_png_rgb(path.read_bytes())
+    return _cos_tiles[key]
+
+
+def cos_group_at(lon, lat, pal):
+    ix, iy = math.floor(lon), math.floor(lat)
+    w, h, bpp, px = cos_tile(ix, iy)
+    x = min(w - 1, int((lon - ix) * w))
+    y = min(h - 1, int((iy + 1 - lat) * h))
+    i = (y * w + x) * bpp
+    if bpp == 4 and px[i + 3] < 128:
+        return None
+    return pal.get((px[i], px[i + 1], px[i + 2]))
+
+
+def land_cover(land):
+    """Dominant COS group per mainland hex (islands keep the stylised terrain)."""
+    pal = cos_palette()
+    step = 0.75  # km between samples
+    offs = [(dx * step, dy * step) for dx in range(-3, 4) for dy in range(-3, 4)
+            if math.hypot(dx * step, dy * step) <= HEX * 0.9]
+    counts_all = {}
+    for h in land:
+        if h["tf"] is not None:  # Azores and Madeira: no COS
+            continue
+        votes = {}
+        for dx, dy in offs:
+            lon, lat = world_to_lonlat(h["x"] + dx, h["y"] + dy, None)
+            g = cos_group_at(lon, lat, pal)
+            if g:
+                votes[g] = votes.get(g, 0) + 1
+        total = sum(votes.values())
+        if not total:
+            continue
+        if votes.get("water", 0) / total > 0.45:
+            lc = "water"
+        else:
+            rest = {g: n for g, n in votes.items() if g not in ("urban", "water")}
+            lc = max(rest, key=rest.get) if rest else "farm"
+        h["lc"] = lc
+        counts_all[lc] = counts_all.get(lc, 0) + 1
+    print("land cover:", dict(sorted(counts_all.items(), key=lambda kv: -kv[1])))
+
+
 def fetch_elevations(points):
     print(f"elevation: {len(points)} points from terrarium tiles z{TILE_Z}")
     return [elevation(lo, la) for lo, la in points]
@@ -520,11 +653,13 @@ def main():
         info["area"] = round(sum(p["area"] for pid, p in parishes.items() if pid[:4] == m), 1)
         info["hexes"] = sum(1 for h in land if owner(h) == m)
 
+    land_cover(land)
+
     out_hex = []
     for k, h in hexes.items():
         if h["pid"]:
             out_hex.append([h["q"], h["r"], h["pid"][:4], h["t"], 1 if h["f"] is True else (2 if h["f"] else 0),
-                            round(h["elev"]), 1 if h["coast"] else 0, round(h["share"], 6)])
+                            round(h["elev"]), 1 if h["coast"] else 0, round(h["share"], 6), h.get("lc")])
         elif h.get("foreign"):
             out_hex.append([h["q"], h["r"], None, "foreign", 0, fdist.get(k, 40), 0])
         elif dist.get(k, 99) <= 5:
@@ -536,7 +671,7 @@ def main():
 
     world = {
         "hex": HEX,
-        "fields": ["q", "r", "muni", "terrain", "forest", "elev", "coast", "share"],
+        "fields": ["q", "r", "muni", "terrain", "forest", "elev", "coast", "share", "landcover"],
         "hexArea": round(hex_area, 3),
         "hexes": out_hex,
         "munis": munis,
