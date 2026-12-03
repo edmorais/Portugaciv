@@ -65,6 +65,12 @@ for; switching lens moves the year to the nearest one available.
 | Tourism | Average stay | nights per guest | municipality | 2017–2025 |
 | Tourism | Bed occupancy | % | municipality | 2017–2025 |
 
+**Change mode.** The legend's *Values / Change* switch colours any lens by its change
+between a base year and the timeline year: percentage points for rates, per cent change for
+everything else. When almost every place moved the same way, the scale uses all its classes
+for that direction; otherwise it diverges around zero (orange down, blue up). Comparisons of
+population or ageing that cross 2021 carry a note about INE's change of method.
+
 The panel also lists where each place's tourist guests come from (country of residence,
 2022–2025). Census values carry forward until the next census. The panel and the timeline
 always show which year a value comes from.

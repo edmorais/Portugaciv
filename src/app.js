@@ -13,6 +13,7 @@ const state = {
   hover: null,
   playing: false,
   // terrain overlays: main roads and railway lines
+  change: null, // {base: year} when the map shows change since a base year
   net: Object.assign({ roads: true, rail: true }, JSON.parse(localStorage.getItem("pciv-net") || "{}")),
 };
 const cam = { x: 0, y: 0, s: 1 }; // world centre (km) and pixels per km
@@ -135,6 +136,7 @@ const breaksCache = {};
 // Euro lenses grow with inflation, so their classes are set per year (relative
 // comparison); rates and densities keep one scale across all years.
 function breaks(lens) {
+  if (isChange()) return changeBreaks(lens);
   const sel = lens.perYear ? lensValue(lens, "pt", null)?.y ?? year() : null;
   const key = lens.id + (lens.perYear ? ":" + sel : "");
   if (breaksCache[key]) return breaksCache[key];
@@ -163,12 +165,59 @@ function breaks(lens) {
   const colors = lens.scale === "div" ? diverging(7) : sequential(lens.hue, 7);
   return (breaksCache[key] = { b, colors });
 }
+function changeBreaks(lens) {
+  const key = `chg:${lens.id}:${changeBase()}:${year()}`;
+  if (breaksCache[key]) return breaksCache[key];
+  const level = lens.regionOnly ? "region" : "muni";
+  const vals = Object.keys(level === "muni" ? munis : regions)
+    .map((id) => changeValue(lens, level, id)).filter(Boolean).map((c) => c.v).sort((a, b) => a - b);
+  const quant = (arr, p) => arr[Math.min(arr.length - 1, Math.floor(p * arr.length))];
+  const neg = vals.filter((v) => v < 0).length / (vals.length || 1);
+  // nearly everyone moved the same way: use all seven classes for that direction
+  if (vals.length && (neg < 0.05 || neg > 0.95)) {
+    const b = [1, 2, 3, 4, 5, 6].map((i) => quant(vals, i / 7));
+    const colors = neg < 0.05 ? sequential("blue", 7) : sequential("orange", 7).reverse();
+    return (breaksCache[key] = { b, colors });
+  }
+  const abs = vals.map(Math.abs).sort((a, b) => a - b);
+  const q = (p) => (abs.length ? quant(abs, p) : 1) || 0.5;
+  const t1 = q(0.2), t2 = Math.max(q(0.5), t1 * 1.5), t3 = Math.max(q(0.8), t2 * 1.5);
+  return (breaksCache[key] = { b: [-t3, -t2, -t1, t1, t2, t3], colors: diverging(7) });
+}
 function classOf(lens, v) {
   const { b } = breaks(lens);
   let i = 0;
   while (i < b.length && v >= b[i]) i++;
   return i;
 }
+
+// ------------------------------------------------------------ change mode ----
+// Change between a base year and the timeline year: percentage points for lenses
+// that are already percentages, per cent change for everything else.
+const isChange = () => !!(state.change && lensDef() && changeBase() != null);
+const isRate = (lens) => lens.fmt === "pct";
+function changeBase(y = year()) {
+  const earlier = stops().filter((v) => v < y);
+  if (!earlier.length) return null;
+  const b = state.change?.base;
+  return earlier.includes(b) ? b : nearest(earlier, b ?? earlier[0]);
+}
+function changeValue(lens, level, id, y = year()) {
+  const b = changeBase(y);
+  if (b == null) return null;
+  const v1 = lensValue(lens, level, id, y), v0 = lensValue(lens, level, id, b);
+  if (!v1 || !v0 || v0.y >= v1.y) return null;
+  const d = isRate(lens) ? v1.v - v0.v : v0.v ? (v1.v / v0.v - 1) * 100 : null;
+  return d == null ? null : { v: d, y: v1.y, y0: v0.y, fromRegion: v1.fromRegion, level: v1.v };
+}
+// what the map shows for a place: the value, or its change
+const mapValue = (lens, level, id, y) => (isChange() ? changeValue(lens, level, id, y) : lensValue(lens, level, id, y));
+function fmtChange(lens, v, unit = true) {
+  const sign = v > 0.05 ? "+" : v < -0.05 ? "−" : "";
+  const n = nf(Math.abs(v) >= 100 ? 0 : 1).format(Math.abs(v));
+  return sign + n + (unit ? (isRate(lens) ? " p.p." : " %") : "");
+}
+const fmtMap = (lens, v) => (isChange() ? fmtChange(lens, v) : fmtLens(lens.id, v));
 
 // -------------------------------------------------------------- terrain ----
 const TERRAIN = {
@@ -253,7 +302,7 @@ function buildLensColors() {
   const { colors } = breaks(lens);
   const muniCol = {};
   for (const id in munis) {
-    const v = lensValue(lens, "muni", id);
+    const v = mapValue(lens, "muni", id);
     muniCol[id] = v ? colors[classOf(lens, v.v)] : null;
   }
   lensColor = hexes.map((h, i) => {
@@ -690,6 +739,20 @@ function drawNetwork(x0, y0, x1, y1, px) {
   }
   ctx.restore();
 }
+function setChange(on, base) {
+  if (on) {
+    const earlier = stops().filter((v) => v < year());
+    if (!earlier.length) return;
+    // default base: about ten years back, or the earliest year available
+    const b = base ?? state.change?.base ?? nearest(earlier, year() - 10);
+    state.change = { base: b };
+  } else state.change = null;
+  buildLensColors();
+  buildMinimap();
+  renderAll();
+  writeHash();
+  requestDraw();
+}
 function setNet(key, on) {
   state.net[key] = on;
   localStorage.setItem("pciv-net", JSON.stringify(state.net));
@@ -776,7 +839,7 @@ function drawLabels(px) {
     const [sx, sy] = toScreen(...hexXY(...cap.seat));
     if (sx < -200 || sx > vw + 200 || sy < -50 || sy > vh + 50) continue;
     const p = valueAt("pop", "region", id, year(), 10);
-    const lv = lens ? lensValue(lens, "region", id) : null;
+    const lv = lens ? mapValue(lens, "region", id) : null;
     let boxCol = "#2b6f8c";
     if (lens && lv) boxCol = breaks(lens).colors[classOf(lens, lv.v)];
     items.push({ id, sx, sy, name: r.name, value: p ? compact(p.v) : "—", boxCol, star: r.capital === "1106" });
@@ -834,9 +897,9 @@ function drawLabels(px) {
       ctx.strokeText(m.name, sx - w / 2, sy + 11);
       ctx.fillStyle = "#f4eedc"; ctx.fillText(m.name, sx - w / 2, sy + 11);
       if (lens && px > 13) {
-        const v = lensValue(lens, "muni", id);
+        const v = mapValue(lens, "muni", id);
         if (v) {
-          const s = fmtLens(lens.id, v.v);
+          const s = fmtMap(lens, v.v);
           ctx.font = "500 10px Inter, system-ui, sans-serif";
           const w2 = ctx.measureText(s).width;
           ctx.strokeText(s, sx - w2 / 2, sy + 24); ctx.fillStyle = "#d9d2bd"; ctx.fillText(s, sx - w2 / 2, sy + 24);
@@ -1050,6 +1113,11 @@ function tipValueLine(level, id) {
   if (!lens) {
     const p = valueAt("pop", level, id, year(), 10);
     return p ? `${t("population")}: <b>${nf(0).format(p.v)}</b>${p.y !== year() ? ` <span class="muted">(${p.y})</span>` : ""}` : "";
+  }
+  if (isChange()) {
+    const c = changeValue(lens, level, id);
+    if (!c) return `${L(lens.name)}: <span class="muted">${t("noData")}</span>`;
+    return `${L(lens.name)}, ${c.y0}–${c.y}: <b>${fmtChange(lens, c.v)}</b><br><span class="muted">${fmtLens(lens.id, c.level)} (${c.y})</span>`;
   }
   const v = lensValue(lens, level, id);
   if (!v) return `${L(lens.name)}: <span class="muted">${t("noData")}</span>`;
@@ -1362,12 +1430,26 @@ function renderLegend() {
     return;
   }
   const { b, colors } = breaks(lens);
-  const f = (v) => tickFmt(lens, v);
+  const chg = isChange();
+  const base = changeBase();
+  const f = (v) => (chg ? fmtChange(lens, v, false) : tickFmt(lens, v));
+  const earlier = stops().filter((v) => v < year());
+  const unit = chg
+    ? `${isRate(lens) ? t("pp") : "%"} · ${yearLabel(base)}–${yearLabel(year())}`
+    : `${L(lens.unit)}${lens.perYear ? ` · ${lensValue(lens, "pt", null)?.y ?? year()}` : ""}`;
   el.innerHTML = `
-    ${legendHead(L(lens.name), `${L(lens.unit)}${lens.perYear ? ` · ${lensValue(lens, "pt", null)?.y ?? year()}` : ""}`)}
+    ${legendHead(L(lens.name), unit)}
+    <div class="lg-mode" role="group">
+      <button data-mode="level" aria-pressed="${!chg}">${t("values")}</button>
+      <button data-mode="change" aria-pressed="${chg}" ${earlier.length ? "" : "disabled"}>${t("change")}</button>
+      ${chg ? `<label class="lg-base">${t("since")} <select>${earlier.map((y) => `<option value="${y}" ${y === base ? "selected" : ""}>${yearLabel(y)}</option>`).join("")}</select></label>` : ""}
+    </div>
     <div class="lg-ramp" role="img" aria-label="${L(lens.name)}: ${b.map(f).join(", ")}">${colors.map((c) => `<i style="background:${c}"></i>`).join("")}</div>
     <div class="lg-ticks" aria-hidden="true">${b.map((v) => `<span>${f(v)}</span>`).join("")}</div>
-    <div class="lg-desc lg-extra">${L(lens.desc)}</div>`;
+    ${chg && ["pop", "ageing"].includes(lens.id) && base < 2021 && year() >= 2021 ? `<div class="lg-warn">${t("breakTip")}</div>` : ""}
+    <div class="lg-desc lg-extra">${chg ? t("changeNote") + " " : ""}${L(lens.desc)}</div>`;
+  el.querySelectorAll(".lg-mode button").forEach((btn) => btn.addEventListener("click", () => setChange(btn.dataset.mode === "change")));
+  el.querySelector(".lg-base select")?.addEventListener("change", (e) => setChange(true, +e.target.value));
   wireLegend(el);
 }
 // On phones the legend is a compact strip (name, unit, ramp, breaks); the "i" button
@@ -1593,7 +1675,7 @@ function renderMuniList(regId) {
   const lens = lensDef();
   const list = regions[regId].munis.map((m) => ({
     id: m, name: munis[m].name, pop: valueAt("pop", "muni", m, year(), 10)?.v ?? 0,
-    lv: lens ? lensValue(lens, "muni", m) : null,
+    lv: lens ? mapValue(lens, "muni", m) : null,
   })).sort((a, b) => b.pop - a.pop);
   const max = Math.max(...list.map((d) => d.pop));
   const cols = lens && !lens.regionOnly ? breaks(lens).colors : null;
@@ -1601,7 +1683,7 @@ function renderMuniList(regId) {
     <button class="mrow" data-muni="${d.id}">
       <span class="m-name">${d.name}</span>
       <span class="m-bar"><i style="width:${(d.pop / max) * 100}%;${cols && d.lv ? `background:${cols[classOf(lens, d.lv.v)]}` : ""}"></i></span>
-      <span class="m-val">${lens && lens.id !== "pop" && !lens.regionOnly ? (d.lv ? fmtLens(lens.id, d.lv.v) : "—") : compact(d.pop)}</span>
+      <span class="m-val">${lens && (isChange() || lens.id !== "pop") && !lens.regionOnly ? (d.lv ? fmtMap(lens, d.lv.v) : "—") : compact(d.pop)}</span>
     </button>`).join("");
   $("#mlist").querySelectorAll(".mrow").forEach((b) => b.addEventListener("click", () => select({ type: "muni", id: b.dataset.muni }, true)));
 }
@@ -1647,6 +1729,8 @@ function readHash() {
   if (p.get("lens") && (p.get("lens") === "terrain" || LENSES.some((l) => l.id === p.get("lens")))) state.lens = p.get("lens");
   const y = +p.get("year");
   if (y >= 1864 && y <= LAST_YEAR) state.year = y;
+  const chg = +p.get("chg");
+  state.change = chg >= 1864 && chg <= LAST_YEAR ? { base: chg } : null;
   const sel = p.get("sel");
   if (sel) {
     const [k, id] = sel.split(":");
@@ -1668,6 +1752,7 @@ function writeHash() {
   const p = new URLSearchParams();
   p.set("lens", state.lens);
   p.set("year", state.year);
+  if (state.change) p.set("chg", changeBase() ?? state.change.base);
   if (state.sel) p.set("sel", (state.sel.type === "region" ? "r:" : "m:") + state.sel.id);
   p.set("at", [cam.x.toFixed(1), cam.y.toFixed(1), cam.s.toFixed(2)].join(","));
   p.set("lang", state.lang);
