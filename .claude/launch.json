@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "portugaciv",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["scripts/serve.py", "8790"],
+      "port": 8790,
+      "autoPort": false
+    }
+  ]
+}

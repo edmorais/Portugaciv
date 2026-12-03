@@ -1,0 +1,116 @@
+# Portugaciv
+
+Portugal drawn as a strategy-game map, inspired by Andrej Karpathy's
+[USACiv](https://karpathy.ai/usaciv). Each hex covers about 18 km². The 26 NUTS III
+sub-regions (2024 version) are the map's "cities", and the 308 municipalities are their
+"districts". Pick a lens to colour the map, and use the timeline to go back to 1864.
+
+## Run it
+
+It is a static site. Serve the folder with any web server. The included one turns off
+browser caching, so edits show up on a normal reload:
+
+```powershell
+python scripts/serve.py 8790
+```
+
+Then open <http://localhost:8790>. Opening `index.html` straight from disk does not work,
+because the page loads its data with `fetch`.
+
+Keyboard: `0` shows terrain and `1`–`5` pick a lens group (press again to cycle within it), `[` and `]` step through years, `Space` plays the timeline,
+`/` opens search, the arrow keys pan, `+` and `-` zoom, `Esc` closes the panel.
+The URL hash keeps the lens, year, selection, view and language, so links can be shared.
+
+## Install and offline use
+
+Portugaciv is a progressive web app. Over HTTPS, browsers offer to install it (an
+**Install** button also appears in the top bar where the browser allows it), and the
+service worker stores the app and its data (about 2.5 MB) so it opens offline.
+
+- `manifest.webmanifest`: name, colours and icons.
+- `sw.js`: caches every file in its `SHELL` list. Pages load network-first; code and data
+  load from the cache and refresh in the background. **Change `VERSION` in `sw.js` whenever
+  you upload new files**, so installed copies fetch the update; the page then offers to reload.
+- `icons/`: made by `python scripts/make_icons.py`.
+
+On `localhost` the service worker stays off, so edits show up at once. Add `?sw` to the URL
+to test it locally, and unregister it afterwards in the browser's developer tools.
+
+## Lenses
+
+Lenses are grouped by theme. The timeline only offers the years the current lens has data
+for; switching lens moves the year to the nearest one available.
+
+| Group | Lens | Unit | Level | Years |
+|---|---|---|---|---|
+| People | Population density | residents/km² | municipality | census 1864–2001, annual 2011–2025 |
+| People | Ageing index | 65+ per 100 aged 0–14 | municipality | census 1864–2001, annual 2011–2025 |
+| Economy | GDP per capita | € | NUTS III only | 1995–2024 |
+| Economy | Average monthly earnings | € | municipality | 2011–2024 |
+| Economy | Purchasing power | index, PT = 100 | municipality | 2004–2023, every 2 years |
+| Economy | House prices | median €/m², last 12 months | municipality | 2019–2025 |
+| Education | Higher education | % of residents | municipality | census 1940–2021 |
+| Education | Secondary or higher | % of residents | municipality | census 1940–2021 |
+| Education | Illiteracy | % | municipality | census 1878–2021 |
+| Education | Pre-school enrolment | gross rate, % | municipality | school years 2003/04–2024/25 |
+| Education | Retention and dropout, basic education | % of pupils | municipality | 1999/00–2024/25 |
+| Education | Secondary pass rate | % of pupils | municipality | 1999/00–2024/25 |
+| Health | Doctors | per 1,000 residents | municipality | 2011–2025 |
+| Health | Nurses | per 1,000 residents | municipality | 2011–2025 |
+| Health | Pharmacies | per 1,000 residents | municipality | 2011–2025 |
+| Health | Hospital beds | per 1,000 residents | NUTS III | 2011–2024 |
+| Tourism | Guests | per resident | municipality | 2018–2025 |
+| Tourism | Nights | per resident | municipality | 2017–2025 |
+| Tourism | Guests from abroad | % of guests | municipality | 2014–2025 |
+| Tourism | Average stay | nights per guest | municipality | 2017–2025 |
+| Tourism | Bed occupancy | % | municipality | 2017–2025 |
+
+The panel also lists where each place's tourist guests come from (country of residence,
+2022–2025). Census values carry forward until the next census. The panel and the timeline
+always show which year a value comes from.
+
+## Data
+
+All statistics come from **INE (Statistics Portugal)** through its open JSON API. They are
+the same series that [PORDATA](https://www.pordata.pt) publishes. The About dialog lists
+every series code with its last update date.
+
+- Boundaries: Eurostat GISCO, NUTS 2024 and LAU 2023 (parishes, grouped into municipalities).
+- Roads and railways: © OpenStreetMap contributors (ODbL), via the Overpass API. This is
+  today's network; the map shows roads from 2001 and railways from 1890.
+- Towns and cities change with the timeline: each municipality's population in a year is
+  spread over its hexes using the 2023 parish distribution, and the density sets the tile.
+- Relief: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS (zoom 9).
+- Terrain types are stylised from elevation and region. They are not a land-cover map.
+- The Azores and Madeira keep their true shapes and scale. The distances between islands
+  are shortened so they fit beside the mainland.
+
+### Rebuild the data
+
+```powershell
+python scripts/fetch_geo.py          # GISCO boundaries into cache/geo (one-off, ~160 MB download)
+python scripts/fetch_ine.py          # downloads INE series into cache/ine (add --refresh to update)
+python scripts/build_world.py        # hex grid, terrain and municipality ownership -> data/world.json
+python scripts/build_data.py         # indicators per municipality, region and Portugal -> data/stats.json
+python scripts/build_network.py      # motorways, main roads and railways from OpenStreetMap -> data/network.json
+```
+
+`build_world.py` also downloads about 55 terrain tiles (7 MB) into `cache/terrain` on its
+first run. The scripts need only the Python standard library.
+
+## Files
+
+```
+index.html          page shell
+manifest.webmanifest, sw.js, icons/   install and offline support
+src/app.js          map rendering, camera, lenses, timeline, panel, search
+src/i18n.js         Portuguese and English strings
+src/lenses.js       lens groups and definitions
+src/color.js        OKLCH colour ramps
+src/tiles.js        pre-drawn town, city and metropolis tiles
+src/style.css       interface styles
+data/world.json     hexes, terrain, municipalities and regions
+data/stats.json     time series per municipality, region and Portugal
+data/network.json   roads and railways, projected onto the hex world
+scripts/            data pipeline
+```

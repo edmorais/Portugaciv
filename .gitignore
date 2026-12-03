@@ -1,0 +1,5 @@
+# downloaded source data (re-created by the scripts)
+cache/
+__pycache__/
+# local editor settings
+.claude/settings.local.json

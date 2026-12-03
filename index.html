@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Portugaciv</title>
+  <meta name="description" content="Portugal como jogo de estratégia: estatísticas regionais e municipais do INE num mapa de hexágonos.">
+  <meta name="theme-color" content="#152331">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Portugaciv">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta property="og:title" content="Portugaciv">
+  <meta property="og:description" content="Portugal como jogo de estratégia: estatísticas do INE num mapa de hexágonos.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <canvas id="map" aria-label="Mapa de Portugal em hexágonos"></canvas>
+
+  <header id="topbar">
+    <div id="brand"><span class="star">★</span><span class="name">Portugal</span></div>
+    <div id="res"></div>
+    <div class="tools">
+      <div class="searchwrap">
+        <input id="search" type="search" autocomplete="off" spellcheck="false">
+        <kbd>/</kbd>
+        <ul id="results" hidden></ul>
+      </div>
+      <button id="installbtn" class="tbtn" hidden></button>
+      <button id="langbtn" class="tbtn">EN</button>
+      <button id="aboutbtn" class="tbtn">?</button>
+    </div>
+  </header>
+
+  <aside id="panel"></aside>
+
+  <div id="zoom">
+    <button id="zin">+</button>
+    <button id="zout">−</button>
+    <button id="zfit">⤢</button>
+  </div>
+
+  <canvas id="minimap"></canvas>
+  <div id="hint"></div>
+
+  <div id="legend"></div>
+
+  <footer id="bottom">
+    <div id="timeline">
+      <button id="play" class="tbtn"></button>
+      <div class="tl-main">
+        <div class="tl-track">
+          <div id="track-data"></div>
+          <input id="year" type="range" min="0" max="10" step="1" value="10" aria-label="Ano">
+          <div id="ticks"></div>
+        </div>
+      </div>
+      <div class="tl-year"><span id="yearlabel">2025</span><span id="yearnote"></span></div>
+    </div>
+    <nav id="lensbar"></nav>
+  </footer>
+
+  <div id="tip" hidden></div>
+  <div id="toast" role="status" aria-live="polite" hidden><span class="msg"></span><button class="act" hidden></button></div>
+
+  <div id="about" hidden>
+    <div class="dialog">
+      <button class="close" aria-label="Fechar">✕</button>
+      <div class="body"></div>
+    </div>
+  </div>
+
+  <div id="loading"><div class="hexspin"></div><div class="msg">A explorar o território…</div></div>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

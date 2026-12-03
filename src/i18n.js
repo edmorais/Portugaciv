@@ -1,0 +1,175 @@
+// UI strings. Portuguese follows pt-PT usage and INE/PORDATA terminology.
+export const STR = {
+  pt: {
+    title: "Portugaciv — Portugal como jogo de estratégia",
+    country: "Portugal",
+    loading: "A explorar o território…",
+    search: "Procurar município ou região",
+    lenses: "Lentes",
+    terrain: "Terreno",
+    pickTheme: "Escolha um tema para colorir o mapa com dados",
+    legendMore: "Detalhes da legenda",
+    install: "Instalar",
+    installTitle: "Instalar o Portugaciv neste dispositivo",
+    installed: "O Portugaciv está no seu ecrã inicial",
+    updated: "Há uma versão nova do Portugaciv",
+    reload: "Recarregar",
+    urbanNote: "Vilas e cidades crescem com a população de cada ano (estimativa a partir da distribuição atual dentro de cada município).",
+    roads: "Autoestradas e IP",
+    rail: "Ferrovia",
+    osmCredit: "© OpenStreetMap contributors.",
+    netNote: "Traçado atual: estradas a partir de 2001, ferrovia a partir de 1890.",
+    year: "Ano",
+    play: "Reproduzir",
+    pause: "Pausa",
+    census: "Censos",
+    estimate: "Estimativas anuais",
+    noData: "Sem dados",
+    dataFrom: "dados de",
+    region: "Região NUTS III",
+    muni: "Município",
+    capital: "Capital",
+    nationalCapital: "Capital do país",
+    municipalities: "municípios",
+    population: "População",
+    since: "desde",
+    break: "quebra de série",
+    breakTip: "A partir de 2021, as estimativas do INE usam fontes administrativas e contam mais residentes, sobretudo imigrantes. Parte da subida vem desta mudança de método.",
+    rankOf: "de",
+    trend: "Evolução",
+    portugal: "Portugal",
+    generations: "Gerações",
+    origins: "De onde vêm os hóspedes",
+    originsNote: "Hóspedes em alojamento turístico, por país de residência",
+    districts: "Municípios",
+    regionValue: "valor da região",
+    about: "Sobre",
+    close: "Fechar",
+    lang: "EN",
+    langTitle: "Switch to English",
+    zoomIn: "Aproximar",
+    zoomOut: "Afastar",
+    reset: "Ver o país inteiro",
+    hint: "Arraste para mover · roda do rato para ampliar · clique numa região",
+    azores: "Açores",
+    madeira: "Madeira",
+    spain: "Espanha",
+    perKm2: "hab./km²",
+    ages: ["0–14", "15–29", "30–44", "45–64", "65–74", "75+"],
+    aboutHtml: `
+      <h2>Portugaciv</h2>
+      <p>Portugal desenhado como um mapa de jogo de estratégia. Cada hexágono tem cerca de 18 km².
+      As 26 sub-regiões NUTS III (versão 2024) são as «cidades» do mapa e os 308 municípios são os seus «bairros».
+      Escolha uma lente para colorir o mapa e use a barra de tempo para recuar até 1864.</p>
+      <h3>Dados</h3>
+      <ul>
+        <li>Estatísticas: <b>INE — Instituto Nacional de Estatística</b>, através da API de dados abertos.
+        São as mesmas séries que a <b>PORDATA</b> (Fundação Francisco Manuel dos Santos) publica.</li>
+        <li>Antes de 2011, a população, o envelhecimento, o ensino superior e o analfabetismo vêm dos Censos (de 10 em 10 anos).
+        De 2011 em diante, a população vem das estimativas anuais.</li>
+        <li>O PIB por habitante só existe por região NUTS III. Os municípios mostram o valor da sua região.</li>
+        <li>Quando o INE não publica o valor de uma região, o valor é calculado a partir dos municípios:
+        somas para contagens, rácio de somas para taxas e média ponderada pela população para o analfabetismo.</li>
+        <li>Limites administrativos: Eurostat GISCO (NUTS 2024 e LAU 2023). Relevo: Terrain Tiles (AWS, a partir de SRTM e outras fontes).</li>
+      </ul>
+      <h3>Notas</h3>
+      <ul>
+        <li>Vilas, cidades e metrópoles: a população de cada município em cada ano é repartida pelos hexágonos segundo a distribuição das freguesias em 2023. A densidade resultante decide o tipo de povoação. Para anos antigos, é uma aproximação: não reconstitui a forma das cidades nessa época.</li>
+        <li>Autoestradas, IP/IC e linhas ferroviárias principais: OpenStreetMap (© OpenStreetMap contributors, ODbL), traçado atual.</li>
+        <li>O tipo de terreno é estilizado. Vem da altitude e da região, não de um mapa de ocupação do solo.</li>
+        <li>Os Açores e a Madeira mantêm a forma e a escala das ilhas, mas as distâncias entre ilhas foram encurtadas para caberem junto ao continente.</li>
+        <li>As estimativas anuais de população a partir de 2021 usam fontes administrativas (o INE assinala uma quebra de série entre 2020 e 2021) e somam mais residentes do que os Censos 2021.</li>
+        <li>Educação: as taxas escolares são da DGEEC e referem-se ao ano letivo que termina no ano indicado. Saúde: médicos por município de residência; enfermeiros por município onde trabalham.</li>
+        <li>Valores em euros a preços correntes (sem correção da inflação). Nas lentes em euros, as cores comparam as regiões dentro de cada ano.</li>
+        <li>A Grande Lisboa e a Península de Setúbal só são regiões NUTS III desde 2024. Para elas, o ganho médio mensal e o poder de compra regionais só existem a partir de 2021 e 2023 (os municípios têm a série completa).</li>
+        <li>O desemprego não está incluído: não há uma série anual por município nas fontes usadas.</li>
+      </ul>
+      <p class="muted">Inspirado no USACiv de Andrej Karpathy.</p>`,
+  },
+  en: {
+    title: "Portugaciv — Portugal as a strategy game",
+    country: "Portugal",
+    loading: "Surveying the land…",
+    search: "Search municipality or region",
+    lenses: "Lenses",
+    terrain: "Terrain",
+    pickTheme: "Pick a theme to colour the map with data",
+    legendMore: "Legend details",
+    install: "Install",
+    installTitle: "Install Portugaciv on this device",
+    installed: "Portugaciv is on your home screen",
+    updated: "A new version of Portugaciv is ready",
+    reload: "Reload",
+    urbanNote: "Towns and cities grow with each year's population (estimated from today's spread within each municipality).",
+    roads: "Motorways and main roads",
+    rail: "Railways",
+    osmCredit: "© OpenStreetMap contributors.",
+    netNote: "Today's network: roads shown from 2001, railways from 1890.",
+    year: "Year",
+    play: "Play",
+    pause: "Pause",
+    census: "Census",
+    estimate: "Annual estimates",
+    noData: "No data",
+    dataFrom: "data from",
+    region: "NUTS III region",
+    muni: "Municipality",
+    capital: "Capital",
+    nationalCapital: "National capital",
+    municipalities: "municipalities",
+    population: "Population",
+    since: "since",
+    break: "series break",
+    breakTip: "From 2021, INE's estimates use administrative sources and count more residents, mainly immigrants. Part of the rise comes from this change of method.",
+    rankOf: "of",
+    trend: "Trend",
+    portugal: "Portugal",
+    generations: "Generations",
+    origins: "Where guests come from",
+    originsNote: "Guests in tourist accommodation, by country of residence",
+    districts: "Municipalities",
+    regionValue: "region value",
+    about: "About",
+    close: "Close",
+    lang: "PT",
+    langTitle: "Mudar para português",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    reset: "Show the whole country",
+    hint: "Drag to pan · scroll to zoom · click a region",
+    azores: "Azores",
+    madeira: "Madeira",
+    spain: "Spain",
+    perKm2: "people/km²",
+    ages: ["0–14", "15–29", "30–44", "45–64", "65–74", "75+"],
+    aboutHtml: `
+      <h2>Portugaciv</h2>
+      <p>Portugal drawn as a strategy-game map. Each hex covers about 18 km².
+      The 26 NUTS III sub-regions (2024 version) are the map's "cities", and the 308 municipalities are their "districts".
+      Pick a lens to colour the map, and use the timeline to go back as far as 1864.</p>
+      <h3>Data</h3>
+      <ul>
+        <li>Statistics: <b>INE — Statistics Portugal</b>, through its open data API.
+        These are the same series that <b>PORDATA</b> (Francisco Manuel dos Santos Foundation) publishes.</li>
+        <li>Before 2011, population, ageing, higher education and illiteracy come from the census (every 10 years).
+        From 2011 onward, population comes from the annual estimates.</li>
+        <li>GDP per capita only exists for NUTS III regions. Municipalities show their region's value.</li>
+        <li>Where INE publishes no value for a region, it is computed from its municipalities:
+        sums for counts, ratio of sums for rates, and a population-weighted mean for illiteracy.</li>
+        <li>Boundaries: Eurostat GISCO (NUTS 2024 and LAU 2023). Relief: Terrain Tiles (AWS, from SRTM and other sources).</li>
+      </ul>
+      <h3>Notes</h3>
+      <ul>
+        <li>Towns, cities and metropolises: each municipality's population in each year is spread over its hexes using the 2023 parish distribution. The resulting density sets the settlement type. For early years this is an approximation, not a reconstruction of how cities looked then.</li>
+        <li>Motorways, main roads and main railway lines: OpenStreetMap (© OpenStreetMap contributors, ODbL), current network.</li>
+        <li>Terrain types are stylised. They come from elevation and region, not from a land-cover map.</li>
+        <li>The Azores and Madeira keep their true island shapes and scale, but the distances between islands are shortened so they fit beside the mainland.</li>
+        <li>Annual population estimates from 2021 use administrative sources (INE flags a series break between 2020 and 2021) and count more residents than the 2021 census.</li>
+        <li>Education: school rates come from DGEEC and refer to the school year ending in the year shown. Health: doctors by municipality of residence; nurses by municipality of work.</li>
+        <li>Euro values are in current prices (not adjusted for inflation). In the euro lenses, colours compare regions within each year.</li>
+        <li>Grande Lisboa and Península de Setúbal have only been NUTS III regions since 2024. For them, regional earnings and purchasing power start in 2021 and 2023 (their municipalities have the full series).</li>
+        <li>Unemployment is not included: the sources used have no annual series per municipality.</li>
+      </ul>
+      <p class="muted">Inspired by Andrej Karpathy's USACiv.</p>`,
+  },
+};
