@@ -419,8 +419,7 @@ stats = {
         "stay": pack(stay, 2),
         "occupancy": pack(occupancy, 1),
     },
-    "origins": origins("0013212"),
-    "ages": pack_ages(ages),
+
     "sources": {k: {"name": load(c)["name"], "updated": load(c)["updated"]}
                 for k, c in [("0014353", "0014353"), ("0008273", "0008273"), ("0012918", "0012918"),
                              ("0014164", "0014164"), ("0014359", "0014359"), ("0014380", "0014380"),
@@ -438,6 +437,9 @@ stats = {
                              ("0013213", "0013213"), ("0013212", "0013212")]},
 }
 (OUT / "stats.json").write_text(json.dumps(stats, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+# only the side panel needs these, so the page loads them when a panel first opens
+(OUT / "ages.json").write_text(json.dumps(pack_ages(ages), separators=(",", ":")), encoding="utf-8")
+(OUT / "origins.json").write_text(json.dumps(origins("0013212"), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 for k, ind in stats["indicators"].items():
     ys = ind["years"]

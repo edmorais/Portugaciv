@@ -284,13 +284,9 @@ function buildEdges() {
 // ------------------------------------------------------------------ init ----
 async function init() {
   applyLang();
-  let netRaw;
-  [W, S, netRaw] = await Promise.all([
-    fetch("data/world.json", { cache: "no-cache" }).then((r) => r.json()),
-    fetch("data/stats.json", { cache: "no-cache" }).then((r) => r.json()),
-    fetch("data/network.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-  ]);
-  NET = netRaw && prepNetwork(netRaw);
+  // first paint needs only the world and the indicators; roads and railways follow,
+  // and the panel's age groups and visitor origins load when a panel first opens
+  [W, S] = await Promise.all([getJSON("data/world.json"), getJSON("data/stats.json")]);
   HEX = W.hex;
   munis = W.munis;
   regions = W.regions;
@@ -352,6 +348,28 @@ async function init() {
   $("#loading").classList.add("done");
   requestDraw();
   renderAll();
+  getJSON("data/network.json").then((raw) => {
+    NET = prepNetwork(raw);
+    layerVer++;
+    if (!lensDef()) renderLegend();
+    requestDraw();
+  }).catch(() => { /* roads and railways unavailable */ });
+}
+const getJSON = (url) => fetch(url, { cache: "no-cache" }).then((r) => {
+  if (!r.ok) throw new Error(url + " " + r.status);
+  return r.json();
+});
+// age groups and visitor origins, fetched once, the first time a panel needs them
+let extras = null;
+function loadExtras() {
+  if (!extras) {
+    extras = Promise.all([getJSON("data/ages.json"), getJSON("data/origins.json")]).then(([ages, origins]) => {
+      S.ages = ages;
+      S.origins = origins;
+    });
+    extras.then(() => { if (state.sel) renderPanel(); }).catch(() => { extras = null; });
+  }
+  return extras;
 }
 const world = {};
 let insets = [];
@@ -1492,6 +1510,7 @@ function renderTrend(level, id) {
 
 function renderAges(level, id) {
   const A = S.ages;
+  if (!A) { $("#ages").innerHTML = `<div class="muted small">…</div>`; loadExtras(); return; }
   const arr = level === "pt" ? A.pt : A[level][id];
   const y = year();
   let idx = -1;
@@ -1520,6 +1539,7 @@ function countryName(code) {
 }
 function renderOrigins(level, id) {
   const O = S.origins;
+  if (!O) { $("#origins").innerHTML = `<div class="muted small">…</div>`; loadExtras(); return; }
   const el = $("#origins");
   const arr = O[level]?.[id];
   const y = year();

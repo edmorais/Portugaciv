@@ -14,6 +14,8 @@ const SHELL = [
   'data/world.json',
   'data/stats.json',
   'data/network.json',
+  'data/ages.json',
+  'data/origins.json',
   'icons/favicon.svg',
   'icons/favicon-32.png',
   'icons/apple-touch-icon.png',
