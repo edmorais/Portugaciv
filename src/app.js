@@ -953,7 +953,7 @@ const clampS = (s) => Math.max(0.4, Math.min(20, s));
 const pointers = new Map();
 let drag = null, pinch = null;
 canvas.addEventListener("pointerdown", (e) => {
-  canvas.setPointerCapture(e.pointerId);
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
   pointers.set(e.pointerId, [e.clientX, e.clientY]);
   anim = null;
   if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: 0 };
@@ -978,6 +978,7 @@ canvas.addEventListener("pointermove", (e) => {
     if (drag.moved > 3) {
       cam.x = drag.cx - dx / cam.s; cam.y = drag.cy - dy / cam.s; userMoved = true;
       canvas.classList.add("dragging");
+      hidePeek();
       hideTip(); requestDraw();
     }
     return;
@@ -988,7 +989,7 @@ canvas.addEventListener("pointerup", (e) => {
   pointers.delete(e.pointerId);
   if (pointers.size < 2) pinch = null;
   canvas.classList.remove("dragging");
-  if (drag && drag.moved <= 3) clickAt(e);
+  if (drag && drag.moved <= 3) (e.pointerType === "mouse" ? clickAt(e) : peekAt(e));
   else if (drag) writeHash();
   drag = null;
 });
@@ -1056,6 +1057,35 @@ function tipValueLine(level, id) {
 }
 const muniTip = (id) => `<div class="tip-title">${munis[id].name}</div><div class="muted small">${regions[munis[id].nuts3].name}</div><div>${tipValueLine("muni", id)}</div>`;
 const regionTip = (id) => `<div class="tip-title">${regions[id].name}</div><div class="muted small">${t("region")} · ${regions[id].munis.length} ${t("municipalities")}</div><div>${tipValueLine("region", id)}</div>`;
+// Touch: a tap shows a small card (the hover tooltip's content) with a button for the full panel.
+const peek = $("#peek");
+function peekAt(e) {
+  const b = badgeAt(e);
+  const i = hexAtEvent(e);
+  const h = i != null ? hexes[i] : null;
+  let html, sel;
+  if (b) { html = regionTip(b.id); sel = { type: "region", id: b.id }; state.hover = null; }
+  else if (h && h.m) { html = muniTip(h.m); sel = { type: "muni", id: h.m }; state.hover = i; }
+  else { hidePeek(); return; }
+  peek.innerHTML = html + `<button class="peek-more">${t("details")} ›</button>`;
+  peek.querySelector(".peek-more").addEventListener("click", () => { hidePeek(); select(sel, true); });
+  peek.hidden = false;
+  // above the finger when there is room, otherwise below; kept inside the screen
+  const r = peek.getBoundingClientRect();
+  let x = Math.min(Math.max(8, e.clientX - r.width / 2), innerWidth - r.width - 8);
+  let y = e.clientY - r.height - 18;
+  if (y < 56) y = e.clientY + 18;
+  y = Math.min(y, innerHeight - r.height - 8);
+  peek.style.transform = `translate(${x}px, ${y}px)`;
+  requestDraw();
+}
+function hidePeek() {
+  if (peek.hidden) return;
+  peek.hidden = true;
+  state.hover = null;
+  requestDraw();
+}
+
 const tip = $("#tip");
 function showTip(e, html) {
   tip.innerHTML = html;
@@ -1218,6 +1248,7 @@ function sourcesHtml() {
 }
 
 function renderAll() {
+  hidePeek();
   renderTopbar();
   renderLensbar();
   renderTimeline();
