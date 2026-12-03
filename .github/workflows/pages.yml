@@ -1,0 +1,59 @@
+# Publish Portugaciv to GitHub Pages on every push to main (or by hand).
+# The data in data/ is built locally with the scripts in scripts/ and committed;
+# this workflow checks it, assembles the static site and deploys it.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# one deploy at a time; a newer push waits rather than cancelling a deploy in progress
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check the data
+        run: python scripts/check_data.py
+
+      - name: Assemble the site
+        run: |
+          mkdir -p _site
+          cp -r index.html manifest.webmanifest sw.js src data icons _site/
+          # a fresh service-worker cache for every deploy, so installed copies pick up the update
+          sed -i "s/const VERSION = 'portugaciv-[^']*';/const VERSION = 'portugaciv-${GITHUB_SHA::8}';/" _site/sw.js
+          grep -q "portugaciv-${GITHUB_SHA::8}" _site/sw.js
+          touch _site/.nojekyll
+          du -sh _site
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

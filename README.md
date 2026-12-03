@@ -21,6 +21,16 @@ Keyboard: `0` shows terrain and `1`–`5` pick a lens group (press again to cycl
 `/` opens search, the arrow keys pan, `+` and `-` zoom, `Esc` closes the panel.
 The URL hash keeps the lens, year, selection, view and language, so links can be shared.
 
+## Publishing
+
+Every push to `main` publishes the site to GitHub Pages through
+`.github/workflows/pages.yml`: it runs `scripts/check_data.py` (a failing check stops the
+deploy), copies the site files (`index.html`, `manifest.webmanifest`, `sw.js`, `src/`, `data/`,
+`icons/`) and stamps the service-worker version with the commit, so installed copies update
+on their own. The data is not rebuilt there: rebuild it locally with the scripts and commit
+`data/`. In the repository settings, Pages must use **GitHub Actions** as its source. The
+workflow can also be run by hand from the Actions tab.
+
 ## Install and offline use
 
 Portugaciv is a progressive web app. Over HTTPS, browsers offer to install it (an
@@ -29,8 +39,9 @@ service worker stores the app and its data (about 2.5 MB) so it opens offline.
 
 - `manifest.webmanifest`: name, colours and icons.
 - `sw.js`: caches every file in its `SHELL` list. Pages load network-first; code and data
-  load from the cache and refresh in the background. **Change `VERSION` in `sw.js` whenever
-  you upload new files**, so installed copies fetch the update; the page then offers to reload.
+  load from the cache and refresh in the background. On GitHub Pages the workflow sets
+  `VERSION` for each deploy; for copies published by hand, **change `VERSION` in `sw.js`
+  whenever you upload new files**, so installed copies fetch the update.
 - `icons/`: made by `python scripts/make_icons.py`.
 
 On `localhost` the service worker stays off, so edits show up at once. Add `?sw` to the URL
