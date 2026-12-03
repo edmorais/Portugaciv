@@ -30,6 +30,7 @@
         <kbd>/</kbd>
         <ul id="results" hidden></ul>
       </div>
+      <button id="tablebtn" class="tbtn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v2H2zM2 7h12v2H2zM2 11h12v2H2z"/></svg></button>
       <button id="installbtn" class="tbtn" hidden></button>
       <button id="langbtn" class="tbtn">EN</button>
       <button id="aboutbtn" class="tbtn">?</button>
@@ -67,6 +68,13 @@
   <div id="tip" hidden></div>
   <div id="peek" role="dialog" hidden></div>
   <div id="toast" role="status" aria-live="polite" hidden><span class="msg"></span><button class="act" hidden></button></div>
+
+  <div id="sheet" hidden>
+    <div class="dialog wide" role="dialog" aria-modal="true">
+      <button class="close" aria-label="Fechar">✕</button>
+      <div class="body"></div>
+    </div>
+  </div>
 
   <div id="about" hidden>
     <div class="dialog">

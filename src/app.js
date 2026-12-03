@@ -1390,7 +1390,7 @@ window.addEventListener("keydown", (e) => {
   else if (k === "ArrowDown") { cam.y += step; requestDraw(); }
   else if (k === "+" || k === "=") zoomAt(1.4);
   else if (k === "-") zoomAt(1 / 1.4);
-  else if (k === "Escape") { if (!$("#about").hidden) closeAbout(); else select(null); }
+  else if (k === "Escape") { if (!$("#sheet").hidden) closeSheet(); else if (!$("#about").hidden) closeAbout(); else select(null); }
   else if (k === "[" || k === ",") stepYear(-1);
   else if (k === "]" || k === ".") stepYear(1);
   else if (k === " ") { e.preventDefault(); togglePlay(); }
@@ -1500,6 +1500,8 @@ function buildUI() {
       applyLang(); buildUI(); renderAll(); requestDraw(); writeHash();
     });
     $("#aboutbtn").addEventListener("click", openAbout);
+    $("#tablebtn").addEventListener("click", openTable);
+    $("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet" || e.target.closest("#sheet .close")) closeSheet(); });
     $("#about").addEventListener("click", (e) => { if (e.target.id === "about" || e.target.closest(".close")) closeAbout(); });
   }
   setupSearch();
@@ -1514,6 +1516,8 @@ function applyLang() {
   $("#loading .msg").textContent = t("loading");
   $("#zin").title = t("zoomIn"); $("#zout").title = t("zoomOut"); $("#zfit").title = t("reset");
   $("#aboutbtn").title = t("about");
+  $("#tablebtn").title = t("table");
+  $("#tablebtn").setAttribute("aria-label", t("table"));
   $("#hint").textContent = t("hint");
   $("#installbtn").textContent = t("install");
   $("#installbtn").title = t("installTitle");
@@ -1767,6 +1771,7 @@ function renderPanel() {
     <button class="close" title="${t("close")}" aria-label="${t("close")}">✕</button>
     <div class="p-kind">${level === "region" ? t("region") : t("muni")}</div>
     <h1 class="p-name">${id === "1106" ? "★ " : ""}${ent.name}</h1>
+    <button class="p-compare">${t("compare")} ›</button>
     <div class="p-sub">${sub}</div>
     <div class="hero">
       <div>
@@ -1792,6 +1797,7 @@ function renderPanel() {
     ${level === "region" ? `<section><h3>${t("districts")}</h3><div id="mlist"></div></section>` : ""}
   `;
   panel.querySelector(".close").addEventListener("click", () => select(null));
+  panel.querySelector(".p-compare").addEventListener("click", () => openCompare((level === "region" ? "r:" : "m:") + id));
   panel.querySelectorAll(".card").forEach((c) => c.addEventListener("click", () => setLens(c.dataset.lens)));
   panel.querySelectorAll("[data-muni]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); select({ type: "muni", id: a.dataset.muni }, true); }));
   panel.querySelectorAll("[data-region]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); select({ type: "region", id: a.dataset.region }, true); }));
@@ -2041,6 +2047,152 @@ window.addEventListener("hashchange", () => {
   if (!camFromHash) state.sel ? fitEntity(state.sel) : fitAll();
   requestDraw();
 });
+
+// ---------------------------------------------------------- table, compare ----
+function openSheet(html) {
+  const el = $("#sheet");
+  el.querySelector(".body").innerHTML = html;
+  el.hidden = false;
+  return el.querySelector(".body");
+}
+function closeSheet() { $("#sheet").hidden = true; }
+const keyOf = (level, id) => (level === "region" ? "r:" : "m:") + id;
+const entOf = (key) => {
+  const [k, id] = key.split(":");
+  return k === "r" ? { level: "region", id, ent: regions[id] } : { level: "muni", id, ent: munis[id] };
+};
+
+// Sortable table of every municipality (or region) for the current lens
+const tableState = { level: "muni", sort: "value", dir: -1, q: "" };
+function tableRows() {
+  const lens = lensDef();
+  const level = tableState.level;
+  const ids = Object.keys(level === "muni" ? munis : regions);
+  const rows = ids.map((id) => {
+    const ent = level === "muni" ? munis[id] : regions[id];
+    const pop = valueAt("pop", level, id, year(), 10)?.v ?? null;
+    const val = lens ? mapValue(lens, level, id) : null;
+    return { id, name: ent.name, region: level === "muni" ? regions[ent.nuts3].name : "", pop, val, num: lens ? val?.v ?? null : pop };
+  });
+  const ranked = rows.filter((r) => r.num != null).sort((a, b) => b.num - a.num);
+  ranked.forEach((r, i) => (r.rank = i + 1));
+  return rows;
+}
+function openTable() {
+  const lens = lensDef();
+  const rows = tableRows();
+  const { sort, dir, q } = tableState;
+  const key = { name: (r) => r.name, region: (r) => r.region + r.name, value: (r) => r.num ?? -Infinity, pop: (r) => r.pop ?? -Infinity, rank: (r) => r.rank ?? 1e9 }[sort];
+  const qn = norm(q);
+  const shown = rows.filter((r) => !qn || norm(r.name + " " + r.region).includes(qn))
+    .sort((a, b) => { const x = key(a), y = key(b); return (typeof x === "string" ? x.localeCompare(y) : x - y) * dir; });
+  const valName = lens ? `${L(lens.tab)}${isChange() ? ` (${t("change").toLowerCase()} ${yearLabel(changeBase())}–${yearLabel(year())})` : ` (${yearLabel(year())})`}` : t("population");
+  const th = (k, label) => `<th><button data-sort="${k}" aria-sort="${sort === k ? (dir > 0 ? "ascending" : "descending") : "none"}">${label}${sort === k ? (dir > 0 ? " ▲" : " ▼") : ""}</button></th>`;
+  const body = openSheet(`
+    <h2>${t("table")} · ${lens ? L(lens.name) : t("population")}</h2>
+    <div class="tb-tools">
+      <div class="lg-mode" role="group">
+        <button data-level="muni" aria-pressed="${tableState.level === "muni"}">${t("districts")}</button>
+        <button data-level="region" aria-pressed="${tableState.level === "region"}">${t("regionsWord")}</button>
+      </div>
+      <input class="tb-q" type="search" placeholder="${t("filter")}" value="${q.replace(/"/g, "&quot;")}">
+      <button class="tbtn tb-csv">CSV ↓</button>
+    </div>
+    <div class="tb-wrap"><table class="tb">
+      <thead><tr>${th("rank", "#")}${th("name", t("name"))}${tableState.level === "muni" ? th("region", t("region")) : ""}${th("value", valName)}${lens ? th("pop", t("population")) : ""}</tr></thead>
+      <tbody>${shown.map((r) => `<tr data-key="${keyOf(tableState.level, r.id)}" tabindex="0">
+        <td class="n">${r.rank ?? "—"}</td><td>${r.name}</td>${tableState.level === "muni" ? `<td class="muted">${r.region}</td>` : ""}
+        <td class="n">${lens ? (r.val ? fmtPick(lens, r.val) : "—") : compact(r.pop)}</td>${lens ? `<td class="n muted">${r.pop != null ? nf(0).format(r.pop) : "—"}</td>` : ""}
+      </tr>`).join("")}</tbody>
+    </table></div>
+    <p class="muted small">${t("tableNote")}</p>`);
+  body.querySelectorAll("[data-sort]").forEach((b) => b.addEventListener("click", () => {
+    const k = b.dataset.sort;
+    tableState.dir = tableState.sort === k ? -tableState.dir : k === "name" || k === "region" || k === "rank" ? 1 : -1;
+    tableState.sort = k;
+    openTable();
+  }));
+  body.querySelectorAll("[data-level]").forEach((b) => b.addEventListener("click", () => { tableState.level = b.dataset.level; openTable(); }));
+  const qi = body.querySelector(".tb-q");
+  qi.addEventListener("input", () => { tableState.q = qi.value; openTable(); const n = $("#sheet .tb-q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
+  body.querySelectorAll("tbody tr").forEach((tr) => {
+    const go = () => { closeSheet(); const e = entOf(tr.dataset.key); select({ type: e.level, id: e.id }, true); };
+    tr.addEventListener("click", go);
+    tr.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  });
+  body.querySelector(".tb-csv").addEventListener("click", () => {
+    const head = ["rank", "code", "name", ...(tableState.level === "muni" ? ["region"] : []), lens ? lens.id + (isChange() ? "_change" : "") : "population", ...(lens ? ["population"] : [])];
+    const lines = [head.join(",")].concat(shown.map((r) => [r.rank ?? "", r.id, `"${r.name}"`, ...(tableState.level === "muni" ? [`"${r.region}"`] : []),
+      lens ? (r.val ? (lens.party ? `${r.val.party} ${r.val.v}` : r.val.v) : "") : r.pop ?? "", ...(lens ? [r.pop ?? ""] : [])].join(",")));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8" }));
+    a.download = `portugaciv-${lens ? lens.id : "pop"}-${tableState.level}-${year()}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+}
+
+// Two places side by side, with Portugal for reference, on every lens
+let compareState = null;
+function placeOptions() {
+  return [
+    ...Object.entries(regions).map(([id, r]) => [keyOf("region", id), `${r.name} — ${t("region")}`]),
+    ...Object.entries(munis).map(([id, m]) => [keyOf("muni", id), `${m.name} (${regions[m.nuts3].name})`]),
+  ];
+}
+function openCompare(a) {
+  const A = entOf(a);
+  // default partner: the largest other place at the same level in the same region, or Lisbon
+  let b = compareState?.b;
+  if (!b || b === a) {
+    if (A.level === "muni") {
+      const peers = regions[A.ent.nuts3].munis.filter((m) => m !== A.id).sort((x, y) => munis[y].pop - munis[x].pop);
+      b = keyOf("muni", peers[0] || (A.id === "1106" ? "1312" : "1106"));
+    } else b = keyOf("region", A.id === "1A0" ? "11A" : "1A0");
+  }
+  compareState = { a, b };
+  renderCompare();
+}
+function renderCompare() {
+  const { a, b } = compareState;
+  const A = entOf(a), B = entOf(b);
+  const opts = placeOptions();
+  const label = (k) => opts.find((o) => o[0] === k)?.[1] || k;
+  const val = (lens, E) => (E ? lensValue(lens, E.level, E.id) : lensValue(lens, "pt", null));
+  const cell = (lens, v, other) => {
+    if (!v) return `<td class="n muted">—</td>`;
+    const txt = lens.party ? fmtPick(lens, v) : fmtLens(lens.id, v.v);
+    const win = !lens.party && other && v.v > other.v;
+    return `<td class="n${win ? " hi" : ""}">${txt}${v.y !== year() ? ` <span class="muted small">${yearLabel(v.y, lens)}</span>` : ""}</td>`;
+  };
+  const popRow = (E) => valueAt("pop", E ? E.level : "pt", E ? E.id : null, year(), 10)?.v;
+  const rows = GROUPS.map((g) => `<tr class="cg"><th colspan="4">${L(g.name)}</th></tr>` + LENSES.filter((l) => l.group === g.id).map((lens) => {
+    const va = val(lens, A), vb = val(lens, B), vp = val(lens, null);
+    return `<tr><th scope="row">${L(lens.tab)}</th>${cell(lens, va, vb)}${cell(lens, vb, va)}${cell(lens, vp, null)}</tr>`;
+  }).join("")).join("");
+  const body = openSheet(`
+    <h2>${t("compare")}</h2>
+    <datalist id="places">${opts.map(([, l]) => `<option value="${l}"></option>`).join("")}</datalist>
+    <div class="cmp-pick">
+      <input class="cmp-a" list="places" value="${label(a)}" aria-label="A">
+      <span class="muted">vs</span>
+      <input class="cmp-b" list="places" value="${label(b)}" aria-label="B">
+    </div>
+    <div class="tb-wrap"><table class="tb cmp">
+      <thead><tr><th></th><th class="n">${A.ent.name}</th><th class="n">${B.ent.name}</th><th class="n">${t("portugal")}</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">${t("population")}</th><td class="n">${nf(0).format(popRow(A) ?? 0)}</td><td class="n">${nf(0).format(popRow(B) ?? 0)}</td><td class="n">${nf(0).format(popRow(null) ?? 0)}</td></tr>
+        ${rows}
+      </tbody>
+    </table></div>
+    <p class="muted small">${t("compareNote")} ${yearLabel(year())}.</p>`);
+  const pick = (inp, which) => inp.addEventListener("change", () => {
+    const hit = opts.find(([, l]) => l === inp.value) || opts.find(([, l]) => norm(l).startsWith(norm(inp.value)));
+    if (hit) { compareState[which] = hit[0]; renderCompare(); }
+  });
+  pick(body.querySelector(".cmp-a"), "a");
+  pick(body.querySelector(".cmp-b"), "b");
+}
 
 // ------------------------------------------------------------------ PWA ----
 let toastTimer;

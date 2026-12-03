@@ -297,6 +297,32 @@ body:has(#panel.open) #bottom {
   position: relative; width: min(640px, 92vw); max-height: 84vh; overflow-y: auto; padding: 22px 26px;
   background: var(--panel); border: 1px solid var(--gold-dim); border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.6);
 }
+.dialog.wide { width: min(880px, 94vw); }
+#sheet { position: fixed; inset: 0; z-index: 40; background: rgba(4,8,12,.6); display: grid; place-items: center; }
+#sheet[hidden] { display: none; }
+.tb-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 10px; }
+.tb-tools .lg-mode { margin: 0; }
+.tb-q, .cmp-pick input {
+  flex: 1; min-width: 140px; height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid #3a4b5c;
+  background: #0b151f; color: var(--ink); font: inherit;
+}
+.tb-wrap { max-height: 58vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.tb { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.tb th, .tb td { padding: 5px 9px; border-bottom: 1px solid #1d2c3b; text-align: left; white-space: nowrap; }
+.tb thead th { position: sticky; top: 0; background: #152331; z-index: 1; }
+.tb thead button { border: 0; background: none; color: var(--gold-dim); font: 700 11px var(--ui); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; padding: 0; }
+.tb .n { text-align: right; }
+.tb tbody tr[data-key] { cursor: pointer; }
+.tb tbody tr[data-key]:hover, .tb tbody tr[data-key]:focus { background: #182a3a; outline: none; }
+.tb .hi { color: var(--gold); font-weight: 700; }
+.tb tr.cg th { color: var(--gold-dim); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; padding-top: 12px; background: #0f1b26; }
+.tb.cmp tbody th { font-weight: 600; color: var(--ink-2); }
+.cmp-pick { display: flex; gap: 8px; align-items: center; margin: 4px 0 10px; }
+.p-compare {
+  margin-top: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid #34475a; background: transparent;
+  color: var(--ink-2); font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.p-compare:hover { border-color: var(--gold-dim); color: var(--ink); }
 .dialog h2 { font-family: var(--display); color: var(--gold); margin: 0 0 8px; }
 .dialog h3 { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--gold-dim); margin: 16px 0 6px; }
 .dialog p, .dialog li { color: var(--ink-2); line-height: 1.55; }
