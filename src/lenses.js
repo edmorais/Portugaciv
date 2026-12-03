@@ -76,6 +76,26 @@ export const LENSES = [
       en: "Median sale price of dwellings over the last 12 months, in €/m² (end of each year).",
     },
   },
+  {
+    id: "unemp", group: "econ", ind: "unemp", gap: 10, scale: "lin", hue: "orange", fmt: "pct",
+    tab: { pt: "Desemprego", en: "Unemployment" },
+    name: { pt: "Taxa de desemprego (Censos)", en: "Unemployment rate (census)" },
+    unit: { pt: "% da população ativa", en: "% of the labour force" },
+    desc: {
+      pt: "Desempregados em percentagem da população ativa, nos Censos de 2011 e 2021 (definição oficial do INE).",
+      en: "Unemployed people as a share of the labour force, in the 2011 and 2021 censuses (INE's official definition).",
+    },
+  },
+  {
+    id: "benefits", group: "econ", ind: "benefits", gap: 0, scale: "lin", hue: "orange", fmt: "d1",
+    tab: { pt: "Subsídio desemp.", en: "Jobless benefit" },
+    name: { pt: "Beneficiários de subsídio de desemprego", en: "Unemployment-benefit recipients" },
+    unit: { pt: "por 100 hab. dos 15 aos 64", en: "per 100 aged 15–64" },
+    desc: {
+      pt: "Pessoas com subsídio de desemprego da Segurança Social por cada 100 residentes com 15 a 64 anos, todos os anos desde 2014. Não é a taxa de desemprego: deixa de fora quem não tem direito ao subsídio.",
+      en: "People receiving Social Security unemployment benefit per 100 residents aged 15 to 64, every year since 2014. This is not the unemployment rate: it leaves out people without a right to the benefit.",
+    },
+  },
   // --- education
   {
     id: "higher", group: "edu", ind: "higher", gap: 10, scale: "lin", hue: "violet", fmt: "pct",

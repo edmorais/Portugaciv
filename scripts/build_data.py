@@ -53,6 +53,8 @@ def muni_of(g, name):
     codes, are matched by name within the mainland, the Azores or Madeira
     (Calheta and Lagoa exist twice)."""
     code = g[-4:]
+    if len(g) == 4:  # a few census series use the bare municipal code
+        return g if g in MUNIS else None
     if len(g) not in (5, 7):
         return None
     if code in MUNIS:
@@ -121,7 +123,7 @@ def split(series, years=None, quarter_pick=False, dims=None):
                 best_q[key] = q
             if g == "PT":
                 out["pt"][y] = v
-            elif len(g) in (5, 7) and muni_of(g, r["geodsg"]):
+            elif len(g) in (4, 5, 7) and muni_of(g, r["geodsg"]):
                 out["muni"].setdefault(muni_of(g, r["geodsg"]), {})[y] = v
             elif len(g) == 3:
                 reg = g if g in REGIONS and REGIONS[g]["name"] == r["geodsg"] else NAME2REG.get(r["geodsg"])
@@ -367,6 +369,21 @@ def origins(code, top=8):
     }
 
 
+# --- unemployment -----------------------------------------------------------------
+# official rate from the census (2011, 2021); INE's regional rows where they exist
+unemp = merge(split(["0008866"], dims={"dim_3": "T"}), split(["0012328"], dims={"dim_3": "T"}))
+weighted_regions(unemp, pop)
+# unemployment-benefit recipients per 100 residents aged 15-64, every year since 2014
+benef = merge(split(["0010278"], years=set(range(2014, 2023)), dims={"dim_3": "T"}),
+              split(["0013383"], dims={"dim_3": "T"}))
+sum_regions(benef, fill_only=False)
+working = {"muni": {}, "region": {}, "pt": {}}
+for lvl in ("muni", "region"):
+    for k, byyear in ages[lvl].items():
+        working[lvl][k] = {y: a[1] + a[2] + a[3] for y, a in byyear.items()}  # 15-29, 30-44, 45-64
+working["pt"] = {y: a[1] + a[2] + a[3] for y, a in ages["pt"].items()}
+benefits = ratio(benef, working)
+
 # --- write -------------------------------------------------------------------------
 def pack(ind, digits=1):
     ys = sorted({y for lvl in ("muni", "region") for s in ind[lvl].values() for y in s} | set(ind["pt"]))
@@ -422,6 +439,8 @@ stats = {
         "foreign": pack(foreign, 1),
         "stay": pack(stay, 2),
         "occupancy": pack(occupancy, 1),
+        "unemp": pack(unemp, 1),
+        "benefits": pack(benefits, 2),
     },
 
     "sources": {k: {"name": load(c)["name"], "updated": load(c)["updated"]}
@@ -438,7 +457,9 @@ stats = {
                              ("0011141", "0011141"), ("0013312", "0013312"), ("0008571", "0008571"),
                              ("0013209", "0013209"), ("0009880", "0009880"), ("0013287", "0013287"),
                              ("0009881", "0009881"), ("0013288", "0013288"), ("0009876", "0009876"),
-                             ("0013213", "0013213"), ("0013212", "0013212"), ("0014641", "0014641")]},
+                             ("0013213", "0013213"), ("0013212", "0013212"), ("0014641", "0014641"),
+                             ("0008866", "0008866"), ("0012328", "0012328"), ("0010278", "0010278"),
+                             ("0013383", "0013383")]},
 }
 (OUT / "stats.json").write_text(json.dumps(stats, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 # only the side panel needs these, so the page loads them when a panel first opens

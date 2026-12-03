@@ -49,6 +49,8 @@ for; switching lens moves the year to the nearest one available.
 | Economy | Average monthly earnings | € | municipality | 2011–2024 |
 | Economy | Purchasing power | index, PT = 100 | municipality | 2004–2023, every 2 years |
 | Economy | House prices | median €/m², last 12 months | municipality | 2019–2025 |
+| Economy | Unemployment rate | % of the labour force | municipality | census 2011, 2021 |
+| Economy | Unemployment-benefit recipients | per 100 aged 15–64 | municipality | 2014–2025 |
 | Education | Higher education | % of residents | municipality | census 1940–2021 |
 | Education | Secondary or higher | % of residents | municipality | census 1940–2021 |
 | Education | Illiteracy | % | municipality | census 1878–2021 |

@@ -61,6 +61,11 @@ SERIES = {
     "0009881": {"Dim3": "T"}, "0013288": {"Dim3": "T"},  # net bed occupancy
     "0009876": {"Dim3": "T"}, "0013213": {"Dim3": "T"},  # guests
     "0013212": {},                            # guests by country of residence (all countries)
+    # unemployment
+    "0008866": {"Dim3": "T"},                 # unemployment rate, census 2011 (NUTS 2013)
+    "0012328": {"Dim3": "T"},                 # unemployment rate, census 2021 (NUTS 2024)
+    "0010278": {"Dim3": "T"},                 # unemployment-benefit recipients 2014-2022 (NUTS 2013)
+    "0013383": {"Dim3": "T"},                 # unemployment-benefit recipients 2023- (NUTS 2024)
     # prices
     "0014641": {"Dim3": "T"},                 # consumer price index, all items, base 2025 (annual, 1948-)
 }

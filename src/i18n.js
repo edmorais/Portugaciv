@@ -92,7 +92,7 @@ export const STR = {
         <li>Educação: as taxas escolares são da DGEEC e referem-se ao ano letivo que termina no ano indicado. Saúde: médicos por município de residência; enfermeiros por município onde trabalham.</li>
         <li>Valores em euros a preços correntes (sem correção da inflação). Nas lentes em euros, as cores comparam as regiões dentro de cada ano.</li>
         <li>A Grande Lisboa e a Península de Setúbal só são regiões NUTS III desde 2024. Para elas, o ganho médio mensal e o poder de compra regionais só existem a partir de 2021 e 2023 (os municípios têm a série completa).</li>
-        <li>O desemprego não está incluído: não há uma série anual por município nas fontes usadas.</li>
+        <li>Desemprego: a taxa oficial por município só existe nos Censos (2011 e 2021). Para os anos intermédios, a lente «Subsídio de desemprego» mostra os beneficiários da Segurança Social por 100 residentes dos 15 aos 64 anos.</li>
       </ul>
       <p class="muted">Inspirado no USACiv de Andrej Karpathy.</p>`,
   },
@@ -188,7 +188,7 @@ export const STR = {
         <li>Education: school rates come from DGEEC and refer to the school year ending in the year shown. Health: doctors by municipality of residence; nurses by municipality of work.</li>
         <li>Euro values are in current prices (not adjusted for inflation). In the euro lenses, colours compare regions within each year.</li>
         <li>Grande Lisboa and Península de Setúbal have only been NUTS III regions since 2024. For them, regional earnings and purchasing power start in 2021 and 2023 (their municipalities have the full series).</li>
-        <li>Unemployment is not included: the sources used have no annual series per municipality.</li>
+        <li>Unemployment: the official rate per municipality only exists in the census (2011 and 2021). For the years in between, the "Jobless benefit" lens shows Social Security recipients per 100 residents aged 15 to 64.</li>
       </ul>
       <p class="muted">Inspired by Andrej Karpathy's USACiv.</p>`,
   },
