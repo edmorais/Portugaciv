@@ -66,6 +66,9 @@ for; switching lens moves the year to the nearest one available.
 | Tourism | Guests from abroad | % of guests | municipality | 2014–2025 |
 | Tourism | Average stay | nights per guest | municipality | 2017–2025 |
 | Tourism | Bed occupancy | % | municipality | 2017–2025 |
+| Politics | Winning party, parliamentary elections | party (colour) | municipality | 2019, 2022, 2024, 2025 |
+| Politics | Vote share: PSD/AD, PS, Chega, IL, Livre, CDU, BE | % of votes cast | municipality | 2019, 2022, 2024, 2025 |
+| Politics | Abstention, parliamentary elections | % of registered voters | municipality | 2002–2025 |
 
 **Change mode.** The legend's *Values / Change* switch colours any lens by its change
 between a base year and the timeline year: percentage points for rates, per cent change for
@@ -88,6 +91,10 @@ the same series that [PORDATA](https://www.pordata.pt) publishes. The About dial
 every series code with its last update date.
 
 - Boundaries: Eurostat GISCO, NUTS 2024 and LAU 2023 (parishes, grouped into municipalities).
+- Election results: official results site of the Ministry of Internal Affairs
+  (eleicoes.mai.gov.pt), by municipality, for the 2019–2025 parliamentary elections. Party
+  lists are grouped into stable blocs (PSD ran alone in 2019 and 2022 and in the AD coalition
+  in 2024 and 2025; regional coalitions led by PSD count as PSD/AD).
 - Roads and railways: © OpenStreetMap contributors (ODbL), via the Overpass API. This is
   today's network; the map shows roads from 2001 and railways from 1890.
 - Towns and cities change with the timeline: each municipality's population in a year is
@@ -103,6 +110,7 @@ every series code with its last update date.
 python scripts/fetch_geo.py          # GISCO boundaries into cache/geo (one-off, ~160 MB download)
 python scripts/fetch_ine.py          # downloads INE series into cache/ine (add --refresh to update)
 python scripts/build_world.py        # hex grid, terrain and municipality ownership -> data/world.json
+python scripts/fetch_elections.py    # parliamentary results per municipality into cache/elections
 python scripts/build_data.py         # indicators per municipality, region and Portugal -> data/stats.json
 python scripts/build_network.py      # motorways, main roads and railways from OpenStreetMap -> data/network.json
 python scripts/check_data.py         # sanity checks; exits with an error if something is wrong

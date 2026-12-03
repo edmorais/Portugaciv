@@ -66,6 +66,8 @@ SERIES = {
     "0012328": {"Dim3": "T"},                 # unemployment rate, census 2021 (NUTS 2024)
     "0010278": {"Dim3": "T"},                 # unemployment-benefit recipients 2014-2022 (NUTS 2013)
     "0013383": {"Dim3": "T"},                 # unemployment-benefit recipients 2023- (NUTS 2024)
+    # elections
+    "0013194": {},                            # abstention, parliamentary elections 2002- (NUTS 2024)
     # prices
     "0014641": {"Dim3": "T"},                 # consumer price index, all items, base 2025 (annual, 1948-)
 }

@@ -10,6 +10,7 @@ export const STR = {
     pickTheme: "Escolha um tema para colorir o mapa com dados",
     legendMore: "Detalhes da legenda",
     values: "Valores",
+    winner: "Mais votado",
     nominal: "Euros correntes",
     real: "Euros de 2025",
     prices2025: "preços de 2025",
@@ -79,6 +80,7 @@ export const STR = {
         <li>O PIB por habitante só existe por região NUTS III. Os municípios mostram o valor da sua região.</li>
         <li>Quando o INE não publica o valor de uma região, o valor é calculado a partir dos municípios:
         somas para contagens, rácio de somas para taxas e média ponderada pela população para o analfabetismo.</li>
+        <li>Eleições: resultados oficiais das legislativas de 2019 a 2025 por município, do site de resultados do Ministério da Administração Interna. A abstenção desde 2002 vem do INE.</li>
         <li>Limites administrativos: Eurostat GISCO (NUTS 2024 e LAU 2023). Relevo: Terrain Tiles (AWS, a partir de SRTM e outras fontes).</li>
       </ul>
       <h3>Notas</h3>
@@ -106,6 +108,7 @@ export const STR = {
     pickTheme: "Pick a theme to colour the map with data",
     legendMore: "Legend details",
     values: "Values",
+    winner: "Winner",
     nominal: "Current euros",
     real: "2025 euros",
     prices2025: "2025 prices",
@@ -175,6 +178,7 @@ export const STR = {
         <li>GDP per capita only exists for NUTS III regions. Municipalities show their region's value.</li>
         <li>Where INE publishes no value for a region, it is computed from its municipalities:
         sums for counts, ratio of sums for rates, and a population-weighted mean for illiteracy.</li>
+        <li>Elections: official parliamentary results from 2019 to 2025 by municipality, from the Ministry of Internal Affairs results site. Abstention since 2002 comes from INE.</li>
         <li>Boundaries: Eurostat GISCO (NUTS 2024 and LAU 2023). Relief: Terrain Tiles (AWS, from SRTM and other sources).</li>
       </ul>
       <h3>Notes</h3>

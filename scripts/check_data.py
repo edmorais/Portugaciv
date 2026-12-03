@@ -33,7 +33,8 @@ RANGES = {
     "nights": (0, 3e8), "nightspc": (0, 1000), "preschool": (0, 400), "retention": (0, 60),
     "seccompl": (0, 100), "doctors": (0, 60), "nurses": (0, 80), "pharm": (0, 5), "beds": (0, 30),
     "guests": (0, 1e8), "guestspc": (0, 500), "foreign": (0, 100), "stay": (0.5, 20), "occupancy": (0, 100),
-    "unemp": (0, 60), "benefits": (0, 30),
+    "unemp": (0, 60), "benefits": (0, 30), "abst": (0, 100),
+    **{f"vote_{b}": (0, 100) for b in ("AD", "PS", "CH", "IL", "L", "CDU", "BE", "PAN", "JPP")},
 }
 
 

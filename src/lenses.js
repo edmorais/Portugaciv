@@ -5,7 +5,21 @@ export const GROUPS = [
   { id: "edu", name: { pt: "Educação", en: "Education" } },
   { id: "health", name: { pt: "Saúde", en: "Health" } },
   { id: "tour", name: { pt: "Turismo", en: "Tourism" } },
+  { id: "pol", name: { pt: "Política", en: "Politics" } },
 ];
+
+// Party blocs: colours by convention, and how the map names them.
+export const PARTY = {
+  AD: { color: "#f08a24", name: "PSD/AD" },
+  PS: { color: "#e5487a", name: "PS" },
+  CH: { color: "#3f66d8", name: "Chega" },
+  IL: { color: "#36b4e5", name: "IL" },
+  L: { color: "#78c04b", name: "Livre" },
+  CDU: { color: "#d13a3a", name: "CDU" },
+  BE: { color: "#a8417e", name: "BE" },
+  PAN: { color: "#2aa198", name: "PAN" },
+  JPP: { color: "#b8d23c", name: "JPP" },
+};
 
 // Lens definitions. `ind` is the indicator in stats.json; `gap` is how many
 // years a value may be carried forward (census data lasts until the next one).
@@ -247,6 +261,97 @@ export const LENSES = [
     desc: {
       pt: "Taxa líquida de ocupação-cama nos estabelecimentos de alojamento turístico.",
       en: "Net bed occupancy rate in tourist accommodation.",
+    },
+  },
+  // --- politics
+  {
+    id: "winner", group: "pol", ind: "vote_AD", party: true, gap: 0, fmt: "pct",
+    tab: { pt: "Mais votado", en: "Winner" },
+    name: { pt: "Partido mais votado (legislativas)", en: "Winning party (parliamentary)" },
+    unit: { pt: "eleições legislativas", en: "parliamentary elections" },
+    desc: {
+      pt: "O partido ou coligação com mais votos em cada lugar. Cor mais intensa = vitória mais folgada sobre o segundo. Resultados oficiais do MAI; o PSD concorreu sozinho em 2019 e 2022 e na coligação AD em 2024 e 2025.",
+      en: "The party or coalition with the most votes in each place. Stronger colour = a wider lead over the runner-up. Official MAI results; PSD ran alone in 2019 and 2022 and in the AD coalition in 2024 and 2025.",
+    },
+  },
+  {
+    id: "abst", group: "pol", ind: "abst", gap: 0, scale: "lin", hue: "violet", fmt: "pct",
+    tab: { pt: "Abstenção", en: "Abstention" },
+    name: { pt: "Abstenção nas legislativas", en: "Abstention, parliamentary elections" },
+    unit: { pt: "% dos inscritos", en: "% of registered voters" },
+    desc: {
+      pt: "Inscritos que não votaram nas eleições legislativas, desde 2002 (INE, a partir dos dados do MAI).",
+      en: "Registered voters who did not vote in parliamentary elections, since 2002 (INE, from MAI data).",
+    },
+  },
+  {
+    id: "vote_AD", group: "pol", ind: "vote_AD", gap: 0, scale: "lin", hue: "orange", fmt: "pct",
+    tab: { pt: "PSD/AD", en: "PSD/AD" },
+    name: { pt: "Votos no PSD/AD (legislativas)", en: "PSD/AD vote (parliamentary)" },
+    unit: { pt: "% dos votantes", en: "% of votes cast" },
+    desc: {
+      pt: "Percentagem dos votos no PSD/AD nas eleições legislativas, por município (resultados do MAI).",
+      en: "Share of votes for PSD/AD in parliamentary elections, per municipality (official MAI results).",
+    },
+  },
+  {
+    id: "vote_PS", group: "pol", ind: "vote_PS", gap: 0, scale: "lin", hue: "red", fmt: "pct",
+    tab: { pt: "PS", en: "PS" },
+    name: { pt: "Votos no PS (legislativas)", en: "PS vote (parliamentary)" },
+    unit: { pt: "% dos votantes", en: "% of votes cast" },
+    desc: {
+      pt: "Percentagem dos votos no PS nas eleições legislativas, por município (resultados do MAI).",
+      en: "Share of votes for PS in parliamentary elections, per municipality (official MAI results).",
+    },
+  },
+  {
+    id: "vote_CH", group: "pol", ind: "vote_CH", gap: 0, scale: "lin", hue: "blue", fmt: "pct",
+    tab: { pt: "Chega", en: "Chega" },
+    name: { pt: "Votos no Chega (legislativas)", en: "Chega vote (parliamentary)" },
+    unit: { pt: "% dos votantes", en: "% of votes cast" },
+    desc: {
+      pt: "Percentagem dos votos no Chega nas eleições legislativas, por município (resultados do MAI).",
+      en: "Share of votes for Chega in parliamentary elections, per municipality (official MAI results).",
+    },
+  },
+  {
+    id: "vote_IL", group: "pol", ind: "vote_IL", gap: 0, scale: "lin", hue: "aqua", fmt: "pct",
+    tab: { pt: "IL", en: "IL" },
+    name: { pt: "Votos na IL (legislativas)", en: "IL vote (parliamentary)" },
+    unit: { pt: "% dos votantes", en: "% of votes cast" },
+    desc: {
+      pt: "Percentagem dos votos na IL nas eleições legislativas, por município (resultados do MAI).",
+      en: "Share of votes for IL in parliamentary elections, per municipality (official MAI results).",
+    },
+  },
+  {
+    id: "vote_L", group: "pol", ind: "vote_L", gap: 0, scale: "lin", hue: "green", fmt: "pct",
+    tab: { pt: "Livre", en: "Livre" },
+    name: { pt: "Votos no Livre (legislativas)", en: "Livre vote (parliamentary)" },
+    unit: { pt: "% dos votantes", en: "% of votes cast" },
+    desc: {
+      pt: "Percentagem dos votos no Livre nas eleições legislativas, por município (resultados do MAI).",
+      en: "Share of votes for Livre in parliamentary elections, per municipality (official MAI results).",
+    },
+  },
+  {
+    id: "vote_CDU", group: "pol", ind: "vote_CDU", gap: 0, scale: "lin", hue: "red", fmt: "pct",
+    tab: { pt: "CDU", en: "CDU" },
+    name: { pt: "Votos na CDU (legislativas)", en: "CDU vote (parliamentary)" },
+    unit: { pt: "% dos votantes", en: "% of votes cast" },
+    desc: {
+      pt: "Percentagem dos votos na CDU nas eleições legislativas, por município (resultados do MAI).",
+      en: "Share of votes for CDU in parliamentary elections, per municipality (official MAI results).",
+    },
+  },
+  {
+    id: "vote_BE", group: "pol", ind: "vote_BE", gap: 0, scale: "lin", hue: "violet", fmt: "pct",
+    tab: { pt: "BE", en: "BE" },
+    name: { pt: "Votos no BE (legislativas)", en: "BE vote (parliamentary)" },
+    unit: { pt: "% dos votantes", en: "% of votes cast" },
+    desc: {
+      pt: "Percentagem dos votos no BE nas eleições legislativas, por município (resultados do MAI).",
+      en: "Share of votes for BE in parliamentary elections, per municipality (official MAI results).",
     },
   },
 ];

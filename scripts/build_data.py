@@ -384,6 +384,64 @@ for lvl in ("muni", "region"):
 working["pt"] = {y: a[1] + a[2] + a[3] for y, a in ages["pt"].items()}
 benefits = ratio(benef, working)
 
+# --- parliamentary elections (MAI results, cached by fetch_elections.py) -------------------
+# Party labels change between elections (PSD alone in 2019/2022, the AD coalition later,
+# regional coalitions in Madeira and the Azores), so votes are grouped into stable blocs.
+ELEC = ROOT / "cache" / "elections"
+BLOCS = ["AD", "PS", "CH", "IL", "L", "CDU", "BE", "PAN", "JPP"]
+PREV = {2022: 2019, 2024: 2022, 2025: 2024}
+
+
+def bloc_of(acronym):
+    a = acronym.upper()
+    if "PPD/PSD" in a:
+        return "AD"
+    return {"PS": "PS", "CH": "CH", "IL": "IL", "L": "L", "PCP-PEV": "CDU", "B.E.": "BE", "PAN": "PAN",
+            "JPP": "JPP"}.get(acronym)
+
+
+elec = {}  # (level, key) -> year -> {"cast": n, bloc: votes}
+if ELEC.exists():
+    for site in sorted(ELEC.iterdir()):
+        y_cur = int(site.name[-4:])
+        for f in site.glob("*.json"):
+            d = json.loads(f.read_text(encoding="utf-8"))
+            key = ("pt", "PT") if f.stem == "PT" else ("muni", f.stem)
+            if key[0] == "muni" and key[1] not in MUNIS:
+                continue
+            for res, y in ((d.get("currentResults"), y_cur), (d.get("previousResults"), PREV.get(y_cur))):
+                if not res or y is None or y in elec.get(key, {}):
+                    continue  # a site's own results win over the next site's "previous"
+                cast = res.get("numberVoters") or res.get("totalVoters")
+                if not cast:
+                    continue
+                rec = {"cast": cast}
+                for party in res.get("resultsParty", []):
+                    b = bloc_of(party["acronym"])
+                    if b:
+                        rec[b] = rec.get(b, 0) + (party.get("votes") or 0)
+                elec.setdefault(key, {})[y] = rec
+    # regions: add up their municipalities
+    for (lvl, m), byyear in list(elec.items()):
+        if lvl != "muni":
+            continue
+        for y, rec in byyear.items():
+            agg = elec.setdefault(("region", MUNIS[m]["nuts3"]), {}).setdefault(y, {"cast": 0})
+            for k, v in rec.items():
+                agg[k] = agg.get(k, 0) + v
+vote = {b: {"muni": {}, "region": {}, "pt": {}} for b in BLOCS}
+for (lvl, key), byyear in elec.items():
+    for y, rec in byyear.items():
+        for b in BLOCS:
+            share = 100 * rec.get(b, 0) / rec["cast"]
+            if lvl == "pt":
+                vote[b]["pt"][y] = share
+            else:
+                vote[b][lvl].setdefault(key, {})[y] = share
+print("elections:", sorted({y for v in elec.values() for y in v}), len([k for k in elec if k[0] == "muni"]), "municipalities")
+abst = split(["0013194"])
+weighted_regions(abst, pop)
+
 # --- write -------------------------------------------------------------------------
 def pack(ind, digits=1):
     ys = sorted({y for lvl in ("muni", "region") for s in ind[lvl].values() for y in s} | set(ind["pt"]))
@@ -441,7 +499,10 @@ stats = {
         "occupancy": pack(occupancy, 1),
         "unemp": pack(unemp, 1),
         "benefits": pack(benefits, 2),
+        "abst": pack(abst, 1),
+        **{f"vote_{b}": pack(vote[b], 2) for b in BLOCS if vote[b]["muni"]},
     },
+    "blocs": [b for b in BLOCS if vote[b]["muni"]],
 
     "sources": {k: {"name": load(c)["name"], "updated": load(c)["updated"]}
                 for k, c in [("0014353", "0014353"), ("0008273", "0008273"), ("0012918", "0012918"),
@@ -459,7 +520,7 @@ stats = {
                              ("0009881", "0009881"), ("0013288", "0013288"), ("0009876", "0009876"),
                              ("0013213", "0013213"), ("0013212", "0013212"), ("0014641", "0014641"),
                              ("0008866", "0008866"), ("0012328", "0012328"), ("0010278", "0010278"),
-                             ("0013383", "0013383")]},
+                             ("0013383", "0013383"), ("0013194", "0013194")]},
 }
 (OUT / "stats.json").write_text(json.dumps(stats, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 # only the side panel needs these, so the page loads them when a panel first opens

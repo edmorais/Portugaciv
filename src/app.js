@@ -1,5 +1,5 @@
 import { STR } from "./i18n.js";
-import { GROUPS, LENSES } from "./lenses.js";
+import { GROUPS, LENSES, PARTY } from "./lenses.js";
 import { makeTiles, TILE, VARIANTS } from "./tiles.js";
 import { sequential, diverging, mix, shade } from "./color.js";
 
@@ -128,7 +128,23 @@ function areaOf(level, id) {
 }
 let totalArea = 0;
 // the value a lens shows for an entity
+// the winning bloc of a place: {v: its share, party, second: {party, v}}
+function winnerAt(level, id, y) {
+  const blocs = S.blocs || [];
+  let best = null, second = null;
+  for (const b of blocs) {
+    const r = valueAt(`vote_${b}`, level, id, y, 0);
+    if (!r) continue;
+    const cur = { v: r.v, y: r.y, party: b };
+    if (!best || cur.v > best.v) { second = best; best = cur; } else if (!second || cur.v > second.v) second = cur;
+  }
+  return best && { ...best, second };
+}
 function lensValue(lens, level, id, y = year()) {
+  if (lens.party) {
+    if (level === "pt") return winnerAt("pt", null, y);
+    return winnerAt(level, id, y);
+  }
   if (lens.id === "pop") {
     const p = valueAt("pop", level, id, y, lens.gap);
     return p && { v: p.v / areaOf(level, id), y: p.y };
@@ -147,6 +163,7 @@ const breaksCache = {};
 // Euro lenses grow with inflation, so their classes are set per year (relative
 // comparison); rates and densities keep one scale across all years.
 function breaks(lens) {
+  if (lens.party) return { b: [], colors: [] };
   if (isChange()) return changeBreaks(lens);
   const perYear = lens.perYear && !useReal(lens);
   const sel = perYear ? lensValue(lens, "pt", null)?.y ?? year() : null;
@@ -206,7 +223,7 @@ function classOf(lens, v) {
 // ------------------------------------------------------------ change mode ----
 // Change between a base year and the timeline year: percentage points for lenses
 // that are already percentages, per cent change for everything else.
-const isChange = () => !!(state.change && lensDef() && changeBase() != null);
+const isChange = () => !!(state.change && lensDef() && !lensDef().party && changeBase() != null);
 const isRate = (lens) => lens.fmt === "pct";
 function changeBase(y = year()) {
   const earlier = stops().filter((v) => v < y);
@@ -230,6 +247,17 @@ function fmtChange(lens, v, unit = true) {
   return sign + n + (unit ? (isRate(lens) ? " p.p." : " %") : "");
 }
 const fmtMap = (lens, v) => (isChange() ? fmtChange(lens, v) : fmtLens(lens.id, v));
+// format a value object for any lens (party lenses name the winner)
+const partyName = (b) => PARTY[b]?.name || b;
+function fmtPick(lens, val) {
+  if (lens.party) return `${partyName(val.party)} ${nf(1).format(val.v)} %`;
+  return fmtMap(lens, val.v);
+}
+// colour of a place under the winner lens: party colour, stronger for a wider lead
+function partyColor(val) {
+  const lead = val.second ? val.v - val.second.v : 25;
+  return mix("#2a2c2e", PARTY[val.party]?.color || "#999999", 0.5 + 0.5 * Math.min(1, Math.max(0, lead / 20)));
+}
 
 // -------------------------------------------------------------- terrain ----
 const TERRAIN = {
@@ -315,7 +343,7 @@ function buildLensColors() {
   const muniCol = {};
   for (const id in munis) {
     const v = mapValue(lens, "muni", id);
-    muniCol[id] = v ? colors[classOf(lens, v.v)] : null;
+    muniCol[id] = !v ? null : lens.party ? partyColor(v) : colors[classOf(lens, v.v)];
   }
   lensColor = hexes.map((h, i) => {
     if (!h.m) return terrainColor[i];
@@ -861,7 +889,7 @@ function drawLabels(px) {
     const p = valueAt("pop", "region", id, year(), 10);
     const lv = lens ? mapValue(lens, "region", id) : null;
     let boxCol = "#2b6f8c";
-    if (lens && lv) boxCol = breaks(lens).colors[classOf(lens, lv.v)];
+    if (lens && lv) boxCol = lens.party ? PARTY[lv.party]?.color || boxCol : breaks(lens).colors[classOf(lens, lv.v)];
     items.push({ id, sx, sy, name: r.name, value: p ? compact(p.v) : "—", boxCol, star: r.capital === "1106" });
   }
   ctx.textBaseline = "middle";
@@ -919,7 +947,7 @@ function drawLabels(px) {
       if (lens && px > 13) {
         const v = mapValue(lens, "muni", id);
         if (v) {
-          const s = fmtMap(lens, v.v);
+          const s = fmtPick(lens, v);
           ctx.font = "500 10px Inter, system-ui, sans-serif";
           const w2 = ctx.measureText(s).width;
           ctx.strokeText(s, sx - w2 / 2, sy + 24); ctx.fillStyle = "#d9d2bd"; ctx.fillText(s, sx - w2 / 2, sy + 24);
@@ -1141,6 +1169,10 @@ function tipValueLine(level, id) {
   }
   const v = lensValue(lens, level, id);
   if (!v) return `${L(lens.name)}: <span class="muted">${t("noData")}</span>`;
+  if (lens.party) {
+    return `${t("winner")} (${v.y}): <b style="color:${PARTY[v.party]?.color}">${partyName(v.party)}</b> ${nf(1).format(v.v)} %` +
+      (v.second ? `<br><span class="muted">${partyName(v.second.party)} ${nf(1).format(v.second.v)} %</span>` : "");
+  }
   return `${L(lens.name)}: <b>${fmtLens(lens.id, v.v)}</b>${v.y !== year() ? ` <span class="muted">(${v.y})</span>` : ""}${v.fromRegion ? ` <span class="muted">· ${t("regionValue")}</span>` : ""}`;
 }
 const muniTip = (id) => `<div class="tip-title">${munis[id].name}</div><div class="muted small">${regions[munis[id].nuts3].name}</div><div>${tipValueLine("muni", id)}</div>`;
@@ -1450,6 +1482,17 @@ function renderLegend() {
     wireLegend(el);
     return;
   }
+  if (lens.party) {
+    const seen = new Set();
+    for (const id in munis) { const w = lensValue(lens, "muni", id); if (w) seen.add(w.party); }
+    const yv = lensValue(lens, "pt", null)?.y ?? year();
+    el.innerHTML = `${legendHead(L(lens.name), String(yv))}
+      <div class="lg-parties">${(S.blocs || []).filter((b) => seen.has(b)).map((b) =>
+        `<span><i style="background:${PARTY[b].color}"></i>${partyName(b)}</span>`).join("")}</div>
+      <div class="lg-desc lg-extra">${L(lens.desc)}</div>`;
+    wireLegend(el);
+    return;
+  }
   const { b, colors } = breaks(lens);
   const chg = isChange();
   const base = changeBase();
@@ -1496,6 +1539,7 @@ function wireLegend(el) {
 
 // ---------------------------------------------------------------- panel ----
 function rankOf(lens, level, id, y = year()) {
+  if (lens.party) return null;
   const ids = Object.keys(level === "muni" ? munis : regions);
   const vals = ids.map((i) => [i, lensValue(lens, level, i, y)]).filter(([, v]) => v);
   const me = vals.find(([i]) => i === id);
@@ -1543,7 +1587,7 @@ function renderPanel() {
     const rk = v ? rankOf(lens, lens.regionOnly && level === "muni" ? "region" : level, lens.regionOnly && level === "muni" ? ent.nuts3 : id) : null;
     return `<button class="card ${state.lens === lens.id ? "on" : ""}" data-lens="${lens.id}">
       <span class="c-name">${L(lens.tab || lens.name)}</span>
-      <span class="c-val">${v ? fmtLens(lens.id, v.v) : `<span class="muted">${t("noData")}</span>`}</span>
+      <span class="c-val">${v ? (lens.party ? fmtPick(lens, v) : fmtLens(lens.id, v.v)) : `<span class="muted">${t("noData")}</span>`}</span>
       <span class="c-meta">${rk ? `#${rk.rank} ${t("rankOf")} ${rk.of}` : ""}${v && (v.y !== y || lens.school) ? ` · ${yearLabel(v.y, lens)}` : ""}${v?.fromRegion ? ` · ${t("regionValue")}` : ""}</span>
     </button>`;
   };
@@ -1587,8 +1631,36 @@ function renderPanel() {
   if (level === "region") renderMuniList(id);
 }
 
+function renderPartyTrend(level, id) {
+  const el = $("#trend");
+  const blocs = ["AD", "PS", "CH", "IL"].filter((b) => S.indicators[`vote_${b}`]);
+  const series = blocs.map((b) => ({
+    b, pts: S.indicators[`vote_${b}`].years.map((yy) => {
+      const r = valueAt(`vote_${b}`, level, id, yy, 0);
+      return r && r.y === yy ? [yy, r.v] : null;
+    }).filter(Boolean),
+  })).filter((s2) => s2.pts.length);
+  if (!series.length) { el.innerHTML = `<div class="muted small">${t("noData")}</div>`; return; }
+  const all = series.flatMap((s2) => s2.pts);
+  const W_ = 330, H_ = 130, ml = 34, mr = 46, mt = 10, mb = 20;
+  const x0 = Math.min(...all.map((p) => p[0])), x1 = Math.max(...all.map((p) => p[0]));
+  const y1 = Math.ceil(Math.max(...all.map((p) => p[1])) / 10) * 10;
+  const X = (v) => ml + ((v - x0) / Math.max(1, x1 - x0)) * (W_ - ml - mr);
+  const Y = (v) => mt + (1 - v / y1) * (H_ - mt - mb);
+  const line = (p) => p.map((d, i) => `${i ? "L" : "M"}${X(d[0]).toFixed(1)},${Y(d[1]).toFixed(1)}`).join("");
+  el.innerHTML = `<svg viewBox="0 0 ${W_} ${H_}" class="trend" role="img">
+    ${[0, y1 / 2, y1].map((v) => `<line x1="${ml}" x2="${W_ - mr}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/><text x="${ml - 6}" y="${Y(v) + 3}" class="ax" text-anchor="end">${nf(0).format(v)}%</text>`).join("")}
+    ${[...new Set(all.map((p) => p[0]))].map((yy) => `<text x="${X(yy)}" y="${H_ - 4}" class="ax" text-anchor="middle">${yy}</text>`).join("")}
+    ${series.map((s2) => `<path d="${line(s2.pts)}" fill="none" stroke="${PARTY[s2.b].color}" stroke-width="2"/>` +
+      s2.pts.map((d) => `<circle cx="${X(d[0])}" cy="${Y(d[1])}" r="3" fill="${PARTY[s2.b].color}" stroke="var(--panel)" stroke-width="2"/>`).join("") +
+      `<text x="${X(s2.pts.at(-1)[0]) + 7}" y="${Y(s2.pts.at(-1)[1]) + 3}" class="ax" style="fill:var(--ink-2)">${partyName(s2.b)}</text>`).join("")}
+  </svg>
+  <div class="t-legend">${series.map((s2) => `<span><i class="sw-me" style="border-top-color:${PARTY[s2.b].color}"></i>${partyName(s2.b)}</span>`).join("")}</div>`;
+}
+
 function renderTrend(level, id) {
   const lens = lensDef() || LENSES[0];
+  if (lens.party) return renderPartyTrend(level, id);
   const el = $("#trend");
   const I = S.indicators[lens.ind];
   const useLevel = lens.regionOnly && level === "muni" ? "region" : level;
@@ -1704,12 +1776,12 @@ function renderMuniList(regId) {
     lv: lens ? mapValue(lens, "muni", m) : null,
   })).sort((a, b) => b.pop - a.pop);
   const max = Math.max(...list.map((d) => d.pop));
-  const cols = lens && !lens.regionOnly ? breaks(lens).colors : null;
+  const cols = lens && !lens.regionOnly && !lens.party ? breaks(lens).colors : null;
   $("#mlist").innerHTML = list.map((d) => `
     <button class="mrow" data-muni="${d.id}">
       <span class="m-name">${d.name}</span>
-      <span class="m-bar"><i style="width:${(d.pop / max) * 100}%;${cols && d.lv ? `background:${cols[classOf(lens, d.lv.v)]}` : ""}"></i></span>
-      <span class="m-val">${lens && (isChange() || lens.id !== "pop") && !lens.regionOnly ? (d.lv ? fmtMap(lens, d.lv.v) : "—") : compact(d.pop)}</span>
+      <span class="m-bar"><i style="width:${(d.pop / max) * 100}%;${lens?.party && d.lv ? `background:${PARTY[d.lv.party]?.color}` : cols && d.lv ? `background:${cols[classOf(lens, d.lv.v)]}` : ""}"></i></span>
+      <span class="m-val">${lens && (isChange() || lens.id !== "pop") && !lens.regionOnly ? (d.lv ? fmtPick(lens, d.lv) : "—") : compact(d.pop)}</span>
     </button>`).join("");
   $("#mlist").querySelectorAll(".mrow").forEach((b) => b.addEventListener("click", () => select({ type: "muni", id: b.dataset.muni }, true)));
 }
