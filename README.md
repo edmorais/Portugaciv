@@ -1,166 +1,128 @@
 # Portugaciv
 
-Portugal drawn as a strategy-game map, inspired by Andrej Karpathy's
-[USACiv](https://karpathy.ai/usaciv). Each hex covers about 18 km². The 26 NUTS III
-sub-regions (2024 version) are the map's "cities", and the 308 municipalities are their
-"districts". Pick a lens to colour the map, and use the timeline to go back to 1864.
+**Portugal as a strategy-game map.** Colour the country's 308 municipalities with official
+statistics, and move the timeline back as far as 1864.
 
-## Run it
+**Open it:** <https://edmorais.github.io/Portugaciv/>
 
-It is a static site. Serve the folder with any web server. The included one turns off
-browser caching, so edits show up on a normal reload:
+![The terrain view: Portugal drawn in hexes, with towns, roads, railways and the 26 regions](docs/terrain.png)
 
-```powershell
-python scripts/serve.py 8790
-```
+The map is drawn like a turn-based strategy game, after Andrej Karpathy's
+[USACiv](https://karpathy.ai/usaciv). Each hex covers about 18 km². The 26 regions
+(NUTS III) are the "cities", and the 308 municipalities are their "districts". Towns
+and cities grow and shrink with the population of the year you choose.
 
-Then open <http://localhost:8790>. Opening `index.html` straight from disk does not work,
-because the page loads its data with `fetch`.
+The app is in Portuguese and English. Use the **PT / EN** button to change the language.
 
-Keyboard: `0` shows terrain and `1`–`5` pick a lens group (press again to cycle within it), `[` and `]` step through years, `Space` plays the timeline,
-`/` opens search, the arrow keys pan, `+` and `-` zoom, `Esc` closes the panel.
-The URL hash keeps the lens, year, selection, view and language, so links can be shared.
+## What you can explore
 
-## Publishing
+Pick a theme at the bottom of the screen, then pick a lens. The map takes the colours of
+that lens, and the key at the top right explains them.
 
-Every push to `main` publishes the site to GitHub Pages through
-`.github/workflows/pages.yml`: it runs `scripts/check_data.py` (a failing check stops the
-deploy), copies the site files (`index.html`, `manifest.webmanifest`, `sw.js`, `src/`, `data/`,
-`icons/`) and stamps the service-worker version with the commit, so installed copies update
-on their own. The data is not rebuilt there: rebuild it locally with the scripts and commit
-`data/`. In the repository settings, Pages must use **GitHub Actions** as its source. The
-workflow can also be run by hand from the Actions tab.
+| Theme | Lenses |
+|---|---|
+| **Terrain** | Land cover, towns and cities, motorways, railways, rivers and local resources |
+| **People** | Population density, ageing |
+| **Economy** | GDP per person, earnings, purchasing power, house prices, unemployment, unemployment benefits |
+| **Education** | Higher education, secondary education, illiteracy, pre-school, pupils held back or dropping out, secondary pass rate |
+| **Health** | Doctors, nurses, pharmacies, hospital beds |
+| **Tourism** | Guests and nights per resident, guests from abroad, average stay, bed occupancy |
+| **Politics** | Winning party and vote shares in the parliamentary elections (2019–2025), abstention |
 
-## Install and offline use
+![The earnings lens: average monthly earnings by municipality in 2024](docs/earnings.png)
 
-Portugaciv is a progressive web app. Over HTTPS, browsers offer to install it (an
-**Install** button also appears in the top bar where the browser allows it), and the
-service worker stores the app and its data (about 2.5 MB) so it opens offline.
+Each lens has its own years. Population and illiteracy go back to the 19th-century
+censuses, and most economic and tourism data starts after 2000. The timeline shows only the
+years that the current lens has. If you change lens, the year moves to the nearest year with
+data. When a value comes from an earlier year, such as the last census, the app shows that
+year next to it.
 
-- `manifest.webmanifest`: name, colours and icons.
-- `sw.js`: caches every file in its `SHELL` list. Pages load network-first; code and data
-  load from the cache and refresh in the background. On GitHub Pages the workflow sets
-  `VERSION` for each deploy; for copies published by hand, **change `VERSION` in `sw.js`
-  whenever you upload new files**, so installed copies fetch the update.
-- `icons/`: made by `python scripts/make_icons.py`.
+## How to use it
 
-On `localhost` the service worker stays off, so edits show up at once. Add `?sw` to the URL
-to test it locally, and unregister it afterwards in the browser's developer tools.
+**On a computer**
 
-## Lenses
+- Drag to move the map. Scroll to zoom. Double-click to zoom in on a spot.
+- Click a region to open its panel. Click a municipality inside it to go one level down.
+- Hover over the map to see the value of each place.
+- Use the **⤢** button or **Esc** to go back to the whole country.
 
-Lenses are grouped by theme. The timeline only offers the years the current lens has data
-for; switching lens moves the year to the nearest one available.
+**On a phone or tablet**
 
-| Group | Lens | Unit | Level | Years |
-|---|---|---|---|---|
-| People | Population density | residents/km² | municipality | census 1864–2001, annual 2011–2025 |
-| People | Ageing index | 65+ per 100 aged 0–14 | municipality | census 1864–2001, annual 2011–2025 |
-| Economy | GDP per capita | € | NUTS III only | 1995–2024 |
-| Economy | Average monthly earnings | € | municipality | 2011–2024 |
-| Economy | Purchasing power | index, PT = 100 | municipality | 2004–2023, every 2 years |
-| Economy | House prices | median €/m², last 12 months | municipality | 2019–2025 |
-| Economy | Unemployment rate | % of the labour force | municipality | census 2011, 2021 |
-| Economy | Unemployment-benefit recipients | per 100 aged 15–64 | municipality | 2014–2025 |
-| Education | Higher education | % of residents | municipality | census 1940–2021 |
-| Education | Secondary or higher | % of residents | municipality | census 1940–2021 |
-| Education | Illiteracy | % | municipality | census 1878–2021 |
-| Education | Pre-school enrolment | gross rate, % | municipality | school years 2003/04–2024/25 |
-| Education | Retention and dropout, basic education | % of pupils | municipality | 1999/00–2024/25 |
-| Education | Secondary pass rate | % of pupils | municipality | 1999/00–2024/25 |
-| Health | Doctors | per 1,000 residents | municipality | 2011–2025 |
-| Health | Nurses | per 1,000 residents | municipality | 2011–2025 |
-| Health | Pharmacies | per 1,000 residents | municipality | 2011–2025 |
-| Health | Hospital beds | per 1,000 residents | NUTS III | 2011–2024 |
-| Tourism | Guests | per resident | municipality | 2018–2025 |
-| Tourism | Nights | per resident | municipality | 2017–2025 |
-| Tourism | Guests from abroad | % of guests | municipality | 2014–2025 |
-| Tourism | Average stay | nights per guest | municipality | 2017–2025 |
-| Tourism | Bed occupancy | % | municipality | 2017–2025 |
-| Politics | Winning party, parliamentary elections | party (colour) | municipality | 2019, 2022, 2024, 2025 |
-| Politics | Vote share: PSD/AD, PS, Chega, IL, Livre, CDU, BE | % of votes cast | municipality | 2019, 2022, 2024, 2025 |
-| Politics | Abstention, parliamentary elections | % of registered voters | municipality | 2002–2025 |
+- Drag to move the map and pinch to zoom.
+- Tap a place to see its value. Tap **Details** to open its full panel.
 
-**Change mode.** The legend's *Values / Change* switch colours any lens by its change
-between a base year and the timeline year: percentage points for rates, per cent change for
-everything else. When almost every place moved the same way, the scale uses all its classes
-for that direction; otherwise it diverges around zero (orange down, blue up). Comparisons of
-population or ageing that cross 2021 carry a note about INE's change of method.
+**The timeline**
 
-**Real euros.** The euro lenses (GDP per capita, earnings, house prices) have a *Current euros
-/ 2025 euros* switch. In 2025 euros, values are deflated with INE's consumer price index
-(series 0014641, 2025 = 100), so colours and changes compare across years on one scale.
+- Drag the slider to choose a year, or press **▶** to play the years in order.
 
-**Table and comparison.** The ☰ button opens a sortable, filterable table of every
-municipality or region for the current lens (values or change), with a CSV download; a row
-opens the place. The panel's *Compare* button shows two places side by side, with Portugal,
-on every lens.
+**Find a place**
 
-**Save image.** The camera button under the zoom controls downloads the current view as a
-PNG, with the lens, year and mode above the map and the colour key and data sources below.
+- Type in the search box at the top (or press **/**) and pick a municipality or region.
 
-The panel also lists where each place's tourist guests come from (country of residence,
-2022–2025). Census values carry forward until the next census. The panel and the timeline
-always show which year a value comes from.
+### More tools
 
-## Data
+- **Values / Change.** The key has a *Change* switch. It colours the map by how much each
+  place changed between two years. Choose the first year in the *since* list, and the
+  second year on the timeline.
+- **Current euros / 2025 euros.** For money values (GDP, earnings, house prices), the
+  *2025 euros* switch removes inflation, so you can compare years fairly.
+- **Table.** The **☰** button opens a table of every place for the current lens. You can sort
+  it, filter it and download it as a CSV file.
+- **Compare.** In a place's panel, **Compare** shows two places side by side, with Portugal
+  as a whole, on every lens.
+- **Save image.** The camera button under the zoom controls saves the current map as a PNG
+  image, with its title, colour key and data sources.
+- **Map layers.** In the terrain view, the key has switches to show or hide motorways,
+  railways and resource icons.
+- **Share a view.** The address in the browser always holds the lens, year, place and zoom.
+  Copy it to share exactly what you see.
 
-All statistics come from **INE (Statistics Portugal)** through its open JSON API. They are
-the same series that [PORDATA](https://www.pordata.pt) publishes. The About dialog lists
-every series code with its last update date.
+### Keyboard shortcuts
 
-- Boundaries: Eurostat GISCO, NUTS 2024 and LAU 2023 (parishes, grouped into municipalities).
-- Election results: official results site of the Ministry of Internal Affairs
-  (eleicoes.mai.gov.pt), by municipality, for the 2019–2025 parliamentary elections. Party
-  lists are grouped into stable blocs (PSD ran alone in 2019 and 2022 and in the AD coalition
-  in 2024 and 2025; regional coalitions led by PSD count as PSD/AD).
-- Roads and railways: © OpenStreetMap contributors (ODbL), via the Overpass API. This is
-  today's network; the map shows roads from 2001 and railways from 1890.
-- Rivers (the 24 main ones) also come from OpenStreetMap, with the roads.
-- Resource icons mark activities far above the national average in a municipality: vineyards,
-  olive groves, orchards, citrus and nut trees, cattle, sheep and pigs (agricultural census
-  2019), manufacturing jobs (2024), tourist nights (2025) and registered fishers per port (2023).
-- Towns and cities change with the timeline: each municipality's population in a year is
-  spread over its hexes using the 2023 parish distribution, and the density sets the tile.
-- Relief: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS (zoom 9).
-- Land cover on the mainland comes from DGT's Land Use and Land Cover Map (COS) 2023, read
-  from its WMS service: each hex takes its dominant class (built-up areas left out), sampled
-  on a 750 m grid. The Azores and Madeira keep a terrain stylised from elevation.
-- The Azores and Madeira keep their true shapes and scale. The distances between islands
-  are shortened so they fit beside the mainland.
+| Key | Action |
+|---|---|
+| `0` | Terrain view |
+| `1` – `6` | Choose a theme. Press again to go to the next lens in that theme |
+| `[` and `]` | Previous or next year |
+| `Space` | Play or pause the timeline |
+| `/` | Search |
+| Arrow keys | Move the map |
+| `+` and `-` | Zoom in and out |
+| `Esc` | Close the panel or dialog |
 
-### Rebuild the data
+## Install it and use it offline
 
-```powershell
-python scripts/fetch_geo.py          # GISCO boundaries into cache/geo (one-off, ~160 MB download)
-python scripts/fetch_ine.py          # downloads INE series into cache/ine (add --refresh to update)
-python scripts/build_world.py        # hex grid, terrain and municipality ownership -> data/world.json
-python scripts/fetch_elections.py    # parliamentary results per municipality into cache/elections
-python scripts/build_data.py         # indicators per municipality, region and Portugal -> data/stats.json
-python scripts/build_network.py      # motorways, main roads and railways from OpenStreetMap -> data/network.json
-python scripts/check_data.py         # sanity checks; exits with an error if something is wrong
-```
+Portugaciv works as an app. In Chrome, Edge and on Android, use the **Install** button in the
+top bar (or the browser's own install option). On an iPhone or iPad, open the site in Safari,
+tap **Share**, then **Add to Home Screen**.
 
-`check_data.py` verifies that every municipality owns hexes and its population shares add
-up to 1, that regions add up to the national total, that values sit in plausible ranges,
-and that the labels in INE's series still match the municipal codes the build relies on.
+After the first visit, the app and all its data (about 2.5 MB) are stored on your device,
+so it also opens without an internet connection. When a new version comes out, the app
+tells you and asks you to reload.
 
-`build_world.py` also downloads about 55 terrain tiles (7 MB) into `cache/terrain` on its
-first run. The scripts need only the Python standard library.
+## Where the data comes from
 
-## Files
+- **Statistics:** INE, Statistics Portugal. These are the same series that
+  [PORDATA](https://www.pordata.pt) publishes. The **?** button lists every series and the
+  date it was last updated.
+- **Election results:** the official results of the Ministry of Internal Affairs
+  (eleicoes.mai.gov.pt).
+- **Land cover:** DGT's Land Use and Land Cover Map (COS 2023), for the mainland.
+- **Roads, railways and rivers:** © OpenStreetMap contributors.
+- **Boundaries:** Eurostat GISCO. **Relief:** Terrain Tiles on AWS.
 
-```
-index.html          page shell
-manifest.webmanifest, sw.js, icons/   install and offline support
-src/app.js          map rendering, camera, lenses, timeline, panel, search
-src/i18n.js         Portuguese and English strings
-src/lenses.js       lens groups and definitions
-src/color.js        OKLCH colour ramps
-src/tiles.js        pre-drawn town, city and metropolis tiles
-src/style.css       interface styles
-data/world.json     hexes, terrain, municipalities and regions
-data/stats.json     time series per municipality, region and Portugal
-data/network.json   roads and railways, projected onto the hex world
-scripts/            data pipeline
-```
+### Things to keep in mind
+
+- The hex map simplifies shapes. Small municipalities can cover only one or two hexes.
+- The Azores and Madeira keep their true shapes and size, but they are moved closer to the
+  mainland.
+- Towns and cities in past years are estimates. They use each municipality's population in
+  that year, spread the way it is spread today.
+- Roads and railways show today's network. Motorways appear from 2001 and railways from 1890.
+- INE changed how it counts population in 2021. Changes that cross 2021 carry a note.
+- Party lists are grouped into stable blocs. For example, PSD ran alone in 2019 and 2022 and
+  in the AD coalition in 2024 and 2025. Both count as PSD/AD.
+
+## For developers
+
+To run it locally, rebuild the data or publish a copy, see [DEVELOPMENT.md](DEVELOPMENT.md).
